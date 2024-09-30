@@ -1,13 +1,18 @@
-import React from "react";
 import { QuizList } from "./_components/quiz-list";
 import { QuizCategories } from "./_components/quiz-categories";
+import { db } from "@/lib/db";
 const items = [
   {
     id: "123",
     name: "Javascript",
   },
 ];
-const QuizPage = () => {
+const getQuizList = async () => {
+  return await db.quiz.findMany({});
+};
+const QuizPage = async () => {
+  const quizList = await getQuizList();
+  // console.log(quizList);
   return (
     <div className="py-10 container mx-auto text-white">
       {/* <div className=" my-4">
