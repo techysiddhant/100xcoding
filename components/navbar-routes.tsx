@@ -7,6 +7,7 @@ import { Logo } from "./logo";
 import { navbarRoutes } from "@/constants";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "./ui/button";
+import { UserMenu } from "./user-menu";
 
 export const NavbarRoutes = () => {
     const {
@@ -31,9 +32,7 @@ export const NavbarRoutes = () => {
                 </Link>
                 {
                     user ? (
-                        <div>
-                            profile
-                        </div>
+                        <UserMenu />
                     ) : (
                         <div className="space-x-4">
                             <Button asChild className="shad-primary-btn">

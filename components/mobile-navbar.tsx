@@ -13,6 +13,7 @@ import { BookOpen, Menu } from "lucide-react";
 import Link from "next/link";
 import { Button } from "./ui/button";
 import { Logo } from "./logo";
+import { UserMenu } from "./user-menu";
 
 export const MobileNavbar = () => {
     const {
@@ -79,7 +80,7 @@ export const MobileNavbar = () => {
                 </div>
             </div>
             <div className="flex gap-4 items-center">
-                <div className="">{user && <span>profile</span>}</div>
+                <div className="">{user && <UserMenu />}</div>
             </div>
         </div>
     )
