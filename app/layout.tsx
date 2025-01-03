@@ -35,7 +35,7 @@ export default function RootLayout({
       >
         {children}
         <Toaster toastOptions={{
-          removeDelay: 1000,
+          removeDelay: 5000,
         }} />
       </body>
     </html>
