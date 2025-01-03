@@ -9,10 +9,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { CustomFormField } from "@/components/custom-form-field";
 import { FormFieldType } from "@/types";
-import { signInSchema, signUpSchema } from '@/lib/zod';
+import { signInSchema } from '@/lib/zod';
 import { ErrorContext } from 'better-auth/react';
+import { useRouter } from 'next/navigation';
+import toast from 'react-hot-toast';
 export const SignInForm = () => {
     const [pending, setPending] = useState(false);
+    const router = useRouter();
     const form = useForm<z.infer<typeof signInSchema>>({
         resolver: zodResolver(signInSchema),
         defaultValues: {
@@ -31,16 +34,12 @@ export const SignInForm = () => {
                     setPending(true);
                 },
                 onSuccess: async () => {
-                    // router.push("/");
-                    // router.refresh();
+                    router.push("/");
+                    router.refresh();
+                    toast.success("Logged in successfully");
                 },
                 onError: (ctx: ErrorContext) => {
-                    console.log(ctx);
-                    // toast({
-                    // 	title: "Something went wrong",
-                    // 	description: ctx.error.message ?? "Something went wrong.",
-                    // 	variant: "destructive",
-                    // });
+                    toast.error(ctx.error.message ?? "Something went wrong.", { removeDelay: 2000 });
                 },
             }
         );
