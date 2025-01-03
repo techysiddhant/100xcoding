@@ -3,6 +3,7 @@ import db from "@/db";
 import { admin } from "better-auth/plugins";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { userRoleEnum } from "@/db/schema";
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -27,6 +28,10 @@ export const auth = betterAuth({
       username: {
         type: "string",
         required: false,
+      },
+      role: {
+        type: "string",
+        defaultValue: userRoleEnum.enumValues[0],
       },
     },
   },
