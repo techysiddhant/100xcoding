@@ -13,6 +13,7 @@ import { signInSchema } from '@/lib/zod';
 import { ErrorContext } from 'better-auth/react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
+import Link from 'next/link';
 export const SignInForm = () => {
     const [pending, setPending] = useState(false);
     const router = useRouter();
@@ -78,6 +79,9 @@ export const SignInForm = () => {
                         Sign In
                     </LoadingButton>
                 </form></Form>
+            <Link href="/sign-up" className="text-white/90  text-center block mt-4">
+                Don't have an account ? <span className="text-green-500 hover:underline">Sign Up</span>
+            </Link>
         </div>
     )
 }

@@ -4,7 +4,7 @@ import React from 'react'
 const AuthLayout = ({ children }: { children: React.ReactNode }) => {
     return (
         <div className='bg-dark-300 justify-center text-white flex h-screen overflow-hidden'>
-            <div className="container flex flex-col justify-center  mx-auto py-10 remove-scrollbar overflow-y-scroll ">
+            <div className="container   mx-auto py-10 remove-scrollbar overflow-y-scroll ">
                 {children}
             </div>
             <Image

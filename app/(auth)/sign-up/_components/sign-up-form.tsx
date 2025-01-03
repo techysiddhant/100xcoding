@@ -11,6 +11,7 @@ import { CustomFormField } from "@/components/custom-form-field";
 import { FormFieldType } from "@/types";
 import { SocialLogins } from "@/components/social-logins";
 import toast from "react-hot-toast";
+import Link from "next/link";
 export const SignUpForm = () => {
     const [pending, setPending] = useState(false);
     const form = useForm<z.infer<typeof signUpSchema>>({
@@ -82,6 +83,27 @@ export const SignUpForm = () => {
                         Sign Up
                     </LoadingButton>
                 </form></Form>
+            <small className="block text-center mt-6 px-6 text-xs">
+                By clicking &#34;{"Sign up"}&#34; above, you agree to our{" "}
+                <Link
+                    aria-label="terms-of-service"
+                    className="text-[#6665E5] "
+                    href="/terms"
+                >
+                    Terms of service
+                </Link>{" "}
+                and acknowledge our{" "}
+                <Link
+                    aria-label="privacy-policy"
+                    className="text-[#6665E5]"
+                    href="/privacy-policy"
+                >
+                    Privacy Policy.
+                </Link>
+            </small>
+            <Link href="/sign-in" className="text-white/90  text-center block mt-4">
+                Already have an account? <span className="text-green-500 hover:underline">Sign in</span>
+            </Link>
         </div>
     )
 }

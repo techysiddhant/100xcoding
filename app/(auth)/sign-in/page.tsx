@@ -4,7 +4,7 @@ import { SignInForm } from "./_components/sign-in-form"
 
 const SignIn = () => {
     return (
-        <div style={{ width: "inherit" }} className="sub-container max-w-[496px] mx-auto">
+        <div className="sub-container max-w-[496px] mx-auto ">
             <div className='bg-cardBox bg-cover shadow-lg p-6 rounded-xl'>
                 <Link
                     aria-label="100xcoding"
