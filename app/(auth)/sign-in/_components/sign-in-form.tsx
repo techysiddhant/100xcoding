@@ -70,6 +70,11 @@ export const SignInForm = () => {
                         type="password"
                         label='Password'
                         placeholder="Enter password" />
+                    <div className="flex items-end justify-end">
+                        <Link href="/forget-password" className="text-slate-400  text-xs inline-block">
+                            Forget password?
+                        </Link>
+                    </div>
                     <LoadingButton
                         aria-label="sign up"
                         type="submit"
@@ -78,6 +83,7 @@ export const SignInForm = () => {
                     >
                         Sign In
                     </LoadingButton>
+
                 </form></Form>
             <Link href="/sign-up" className="text-white/90  text-center block mt-4">
                 Don't have an account ? <span className="text-green-500 hover:underline">Sign Up</span>
