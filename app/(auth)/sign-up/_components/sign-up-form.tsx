@@ -10,6 +10,7 @@ import { useForm } from "react-hook-form";
 import { CustomFormField } from "@/components/custom-form-field";
 import { FormFieldType } from "@/types";
 import { SocialLogins } from "@/components/social-logins";
+import toast from "react-hot-toast";
 export const SignUpForm = () => {
     const [pending, setPending] = useState(false);
     const form = useForm<z.infer<typeof signUpSchema>>({
@@ -33,19 +34,12 @@ export const SignUpForm = () => {
                     setPending(true);
                 },
                 onSuccess: () => {
-                    console.log("success");
-                    // toast({
-                    // 	title: "Account created",
-                    // 	description:
-                    // 		"Your account has been created. Check your email for a verification link.",
-                    // });
+                    toast.success("Your account has been created. Check your email for a verification link.", {
+                        removeDelay: 5000
+                    })
                 },
                 onError: (ctx) => {
-                    console.log("error", ctx);
-                    // toast({
-                    // 	title: "Something went wrong",
-                    // 	description: ctx.error.message ?? "Something went wrong.",
-                    // });
+                    toast.error(ctx.error.message ?? "Something went wrong.")
                 },
             }
         );

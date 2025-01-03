@@ -34,7 +34,9 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${fontSans.variable} font-sans antialiased`}
       >
         {children}
-        <Toaster />
+        <Toaster toastOptions={{
+          removeDelay: 1000,
+        }} />
       </body>
     </html>
   );
