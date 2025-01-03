@@ -1,3 +1,4 @@
+import { Footer } from "@/components/footer"
 import { Navbar } from "@/components/navbar"
 import React from "react"
 
@@ -6,7 +7,7 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
         <div className="flex flex-col min-h-screen bg-dark-300">
             <Navbar />
             <main className="flex-1">{children}</main>
-            {/* <Footer /> */}
+            <Footer />
         </div>
     )
 }

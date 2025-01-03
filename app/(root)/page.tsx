@@ -1,10 +1,15 @@
+import { CallToAction } from "./_components/home/call-to-action";
+import { FAQ } from "./_components/home/faq";
+import { Hero } from "./_components/home/hero";
+import { HowItWorks } from "./_components/home/how-it-works";
 
 export default function Home() {
-
-  // console.log(session);
   return (
     <div>
-      hello welcome
+      <Hero />
+      <HowItWorks />
+      <CallToAction />
+      <FAQ />
     </div>
   );
 }
