@@ -6,6 +6,12 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
   }),
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["github", "discord"],
+    },
+  },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
