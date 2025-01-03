@@ -92,7 +92,7 @@ body {
 
 @layer utilities {
   .shad-primary-btn {
-    @apply bg-green-500 text-white !important;
+    @apply bg-green-500 hover:bg-green-500/80 text-white !important;
   }
 
   .shad-danger-btn {

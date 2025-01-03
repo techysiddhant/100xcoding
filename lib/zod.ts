@@ -19,3 +19,7 @@ export const signUpSchema = object({
   email: getEmailSchema(),
   password: getPasswordSchema("password"),
 });
+export const signInSchema = object({
+  email: getEmailSchema(),
+  password: getPasswordSchema("password"),
+});

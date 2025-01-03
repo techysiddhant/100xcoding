@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { SignUpForm } from './_components/sign-up-form'
 
 const SignUp = () => {
     return (
@@ -19,7 +20,7 @@ const SignUp = () => {
                     <span className="font-bold">100xCoding!</span>
                 </p>
                 <div className='space-y-4'>
-                    form here
+                    <SignUpForm />
                 </div>
             </div>
         </div>

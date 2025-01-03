@@ -5,8 +5,8 @@ import {
     FormItem,
     FormLabel,
     FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
 import { FormFieldType } from "@/types";
 import { Control } from "react-hook-form";
 import { Select, SelectContent, SelectTrigger, SelectValue } from "./ui/select";
@@ -27,25 +27,42 @@ interface CustomProps {
     children?: React.ReactNode;
     renderSkeleton?: (field: any) => React.ReactNode;
     fieldType: FormFieldType;
+    className?: string;
+    [key: string]: any; // Allow additional props
 }
-const RenderField = ({ field, props }: { field: any, props: CustomProps }) => {
-    switch (props.fieldType) {
+
+const RenderField = ({ field, props }: { field: any; props: CustomProps }) => {
+    // Destructure to exclude `fieldType` and other irrelevant props from being passed down
+    const {
+        fieldType,
+        iconSrc,
+        iconAlt,
+        placeholder,
+        disabled,
+        children,
+        renderSkeleton,
+        ...restProps // Capture all other props to pass only relevant ones
+    } = props;
+
+    switch (fieldType) {
         case FormFieldType.INPUT:
             return (
                 <div className="flex rounded-md border border-dark-500 bg-dark-400">
-                    {props.iconSrc && (
+                    {iconSrc && (
                         <Image
-                            src={props.iconSrc}
+                            src={iconSrc}
                             height={24}
                             width={24}
-                            alt={props.iconAlt || "icon"}
+                            alt={iconAlt || "icon"}
                             className="ml-2"
                         />
                     )}
                     <FormControl>
                         <Input
-                            placeholder={props.placeholder}
+                            autoComplete="off"
+                            placeholder={placeholder}
                             {...field}
+                            {...restProps} // Pass only the filtered props
                             className="shad-input border-0"
                         />
                     </FormControl>
@@ -55,10 +72,11 @@ const RenderField = ({ field, props }: { field: any, props: CustomProps }) => {
             return (
                 <FormControl>
                     <Textarea
-                        placeholder={props.placeholder}
+                        placeholder={placeholder}
                         {...field}
+                        {...restProps}
                         className="shad-textArea"
-                        disabled={props.disabled}
+                        disabled={disabled}
                     />
                 </FormControl>
             );
@@ -85,23 +103,25 @@ const RenderField = ({ field, props }: { field: any, props: CustomProps }) => {
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
                             <SelectTrigger className="shad-select-trigger">
-                                <SelectValue placeholder={props.placeholder} />
+                                <SelectValue placeholder={placeholder} />
                             </SelectTrigger>
                         </FormControl>
                         <SelectContent className="shad-select-content">
-                            {props.children}
+                            {children}
                         </SelectContent>
                     </Select>
                 </FormControl>
             );
         case FormFieldType.SKELETON:
-            return props.renderSkeleton ? props.renderSkeleton(field) : null;
+            return renderSkeleton ? renderSkeleton(field) : null;
         default:
             return null;
     }
-}
+};
+
+
 export const CustomFormField = (props: CustomProps) => {
-    const { control, fieldType, name, label, placeholder, } = props;
+    const { control, fieldType, name, label } = props;
     return (
         <FormField
             control={control}
@@ -116,5 +136,5 @@ export const CustomFormField = (props: CustomProps) => {
                 </FormItem>
             )}
         />
-    )
-}
+    );
+};
