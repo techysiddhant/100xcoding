@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { SignUpForm } from './_components/sign-up-form'
+import { Logo } from '@/components/logo'
 
 const SignUp = () => {
     return (
@@ -10,13 +11,13 @@ const SignUp = () => {
                     href="/"
                     className="flex justify-center  mt-4 mb-6"
                 >
-                    {/* <Logo /> */}
-                    logo
+                    <Logo />
+
                 </Link>
                 <p className="text-center text-lg mb-6">
                     Welcome 👋
                     <br />
-                    Login to unlock access to{" "}
+                    <span className='text-green-500 font-bold tracking-wide'>Sign Up</span> to unlock access to{" "}
                     <span className="font-bold">100xCoding!</span>
                 </p>
                 <div className='space-y-4'>

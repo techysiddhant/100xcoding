@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import React from 'react'
 import { ForgetPasswordForm } from './_components/forget-password-form'
+import { Logo } from '@/components/logo'
 
 const ForgetPasswordPage = () => {
     return (
@@ -11,8 +12,7 @@ const ForgetPasswordPage = () => {
                     href="/"
                     className="flex justify-center  mt-4 mb-6"
                 >
-                    {/* <Logo /> */}
-                    logo
+                    <Logo />
                 </Link>
                 <p className="text-center text-lg mb-6">
                     Forget Password

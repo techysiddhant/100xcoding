@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ResetPasswordForm } from './_components/reset-password-form'
 import { Suspense } from 'react'
+import { Logo } from '@/components/logo'
 
 const ResetPasswordPage = () => {
     return (
@@ -11,8 +12,7 @@ const ResetPasswordPage = () => {
                     href="/"
                     className="flex justify-center  mt-4 mb-6"
                 >
-                    {/* <Logo /> */}
-                    logo
+                    <Logo />
                 </Link>
                 <p className="text-center text-lg mb-6">
                     Reset Password

@@ -1,3 +1,4 @@
+import { Logo } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { CheckCircle2 } from "lucide-react"
 import Link from "next/link"
@@ -11,8 +12,7 @@ const EmailVerifiedPage = () => {
                     href="/"
                     className="flex justify-center  mt-4 mb-6"
                 >
-                    {/* <Logo /> */}
-                    logo
+                    <Logo />
                 </Link>
                 <div className='space-y-4 flex flex-col items-center'>
                     <CheckCircle2 className="h-12 w-12 text-[#24AE73]" />
