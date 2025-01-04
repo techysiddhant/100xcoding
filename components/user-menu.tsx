@@ -18,7 +18,6 @@ export const UserMenu = () => {
         data: session,
     } = authClient.useSession();
     const user = session?.user;
-    console.log(session);
     return (
         <DropdownMenu>
             <DropdownMenuTrigger>
@@ -35,10 +34,10 @@ export const UserMenu = () => {
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-44 md:w-52 border-none bg-dark-400 text-white">
                 <DropdownMenuGroup>
-                    <DropdownMenuItem>
+                    <DropdownMenuItem className="hover:bg-green-500">
                         <Link
                             area-label="profile"
-                            href={`/${user?.name}`}
+                            href={`/${session?.user?.username}`}
                             className="flex gap-3 items-center "
                         >
                             <FaUser size={21} />
