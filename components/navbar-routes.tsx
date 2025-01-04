@@ -59,7 +59,7 @@ const NavbarItem = ({ path, text }: { path: string; text: string }) => {
     return (
         <Link href={path} aria-label={text} className={cn(
             "text-white tracking-wider font-[600]  transition-all hover:text-green-500 ",
-            isActive && "text-primary hover:text-primary/50",
+            isActive && "text-green-500 hover:text-green-300",
         )}>
             {text}
         </Link>
