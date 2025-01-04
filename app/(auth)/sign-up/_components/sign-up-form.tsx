@@ -35,11 +35,16 @@ export const SignUpForm = () => {
                     setPending(true);
                 },
                 onSuccess: () => {
+                    form.reset();
                     toast.success("Your account has been created. Check your email for a verification link.", {
                         removeDelay: 5000
                     })
                 },
                 onError: (ctx) => {
+                    form.setError("email", {
+                        type: "manual",
+                        message: ctx.error.message
+                    })
                     toast.error(ctx.error.message ?? "Something went wrong.")
                 },
             }
