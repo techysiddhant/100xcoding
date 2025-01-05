@@ -1,4 +1,4 @@
-import { object, string } from "zod";
+import { object, string, z } from "zod";
 const getPasswordSchema = (type: "password" | "confirmPassword") =>
   string({ required_error: `${type} is required` })
     .min(8, `${type} must be atleast 8 characters`)
@@ -32,4 +32,7 @@ export const resetPasswordSchema = object({
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ["confirmPassword"],
+});
+export const profilePhotoSchema = z.object({
+  image: z.custom<File>().optional(),
 });

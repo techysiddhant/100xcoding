@@ -8,7 +8,7 @@ import { ProfilePictureForm } from "./profile-picture-form";
 export const SettingForm = () => {
     return (
         <Card className="p-6 bg-dark-500 rounded-xl border-none text-white ">
-            <form className="space-y-8">
+            <div className="space-y-8">
                 <div className="space-y-6">
                     <div>
                         <h2 className="text-2xl font-semibold">Profile Information</h2>
@@ -51,7 +51,7 @@ export const SettingForm = () => {
                         Save Changes
                     </Button>
                 </div>
-            </form>
+            </div>
         </Card>
     )
 }
