@@ -2,7 +2,7 @@
 import { SocialLogins } from '@/components/social-logins'
 import { LoadingButton } from "@/components/loading-button";
 import { authClient } from "@/lib/auth-client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Form } from "@/components/ui/form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,12 +11,15 @@ import { CustomFormField } from "@/components/custom-form-field";
 import { FormFieldType } from "@/types";
 import { signInSchema } from '@/lib/zod';
 import { ErrorContext } from 'better-auth/react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
 export const SignInForm = () => {
     const [pending, setPending] = useState(false);
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const callback = searchParams.get("callbackUrl");
+    console.log("1", callback);
     const form = useForm<z.infer<typeof signInSchema>>({
         resolver: zodResolver(signInSchema),
         defaultValues: {
@@ -29,13 +32,14 @@ export const SignInForm = () => {
             {
                 email: values.email,
                 password: values.password,
+                // callbackURL: callback ? callback : "/",
             },
             {
                 onRequest: () => {
                     setPending(true);
                 },
-                onSuccess: async () => {
-                    router.push("/");
+                onSuccess: () => {
+                    router.push(callback ? callback : "/");
                     router.refresh();
                     toast.success("Logged in successfully");
                 },
@@ -49,7 +53,9 @@ export const SignInForm = () => {
 
     return (
         <div className="space-y-4">
-            <SocialLogins />
+            <Suspense fallback={<div>Loading...</div>}>
+                <SocialLogins />
+            </Suspense>
             <div className="text-center relative after:bg-white after:absolute after:top-1/2 after:left-0 after:w-full after:h-[2px] after:z-0">
                 <span className="relative capitalize z-10 inline-block bg-[#1F2527] px-4 my-2">
                     Or continue with

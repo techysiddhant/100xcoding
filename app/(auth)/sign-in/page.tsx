@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { SignInForm } from "./_components/sign-in-form"
 import { Logo } from "@/components/logo"
+import { Suspense } from "react"
 
 
 const SignIn = () => {
@@ -22,7 +23,9 @@ const SignIn = () => {
                     <span className="font-bold">100xCoding!</span>
                 </p>
                 <div className='space-y-4'>
-                    <SignInForm />
+                    <Suspense fallback={<div>Loading...</div>} >
+                        <SignInForm />
+                    </Suspense>
                 </div>
             </div>
         </div>

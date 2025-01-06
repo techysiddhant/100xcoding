@@ -1,7 +1,7 @@
 "use client";
 import { LoadingButton } from "@/components/loading-button";
 import { authClient } from "@/lib/auth-client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Form } from "@/components/ui/form";
 import { z } from "zod";
 import { signUpSchema } from "@/lib/zod";
@@ -53,7 +53,9 @@ export const SignUpForm = () => {
     };
     return (
         <div className="space-y-4">
-            <SocialLogins />
+            <Suspense fallback={<div>Loading...</div>}>
+                <SocialLogins />
+            </Suspense>
             <div className="text-center relative after:bg-white after:absolute after:top-1/2 after:left-0 after:w-full after:h-[2px] after:z-0">
                 <span className="relative capitalize z-10 inline-block bg-[#1F2527] px-4 my-2">
                     Or continue with

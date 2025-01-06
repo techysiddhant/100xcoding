@@ -5,13 +5,17 @@ import { useState } from "react";
 import { FaDiscord, FaGithub } from "react-icons/fa";
 import { LoadingButton } from "./loading-button";
 import toast from "react-hot-toast";
+import { useSearchParams } from "next/navigation";
 
 export const SocialLogins = () => {
     const [pending, setPending] = useState(false);
+    const searchParams = useSearchParams();
+    const callback = searchParams.get("callbackUrl");
     const handleSubmitGithub = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         await authClient.signIn.social({
             provider: "github",
+            callbackURL: callback ? callback : "/",
         }, {
             onRequest: () => {
                 setPending(true);
@@ -29,6 +33,7 @@ export const SocialLogins = () => {
         e.preventDefault();
         await authClient.signIn.social({
             provider: "discord",
+            callbackURL: callback ? callback : "/",
         }, {
             onRequest: () => {
                 setPending(true);
