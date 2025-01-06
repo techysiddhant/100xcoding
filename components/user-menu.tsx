@@ -13,12 +13,23 @@ import Link from "next/link";
 import { FaUser } from "react-icons/fa6";
 import { Button } from "./ui/button";
 import { getImageUrl } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 export const UserMenu = () => {
     const {
         data: session,
     } = authClient.useSession();
     const user = session?.user;
+    const router = useRouter();
+    async function handleSignOut() {
+        await authClient.signOut({
+            fetchOptions: {
+                onSuccess: () => {
+                    router.push('/sign-in')
+                }
+            }
+        });
+    }
     return (
         <DropdownMenu>
             <DropdownMenuTrigger>
@@ -68,7 +79,14 @@ export const UserMenu = () => {
                             Settings
                         </Link>
                     </DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-green-500 " />
+                    <DropdownMenuItem asChild className="cursor-pointer bg-transparent  hover:bg-red-900 text-lg">
+                        <Button onClick={handleSignOut} className="w-full" size={"sm"}>
+                            Sign Out
+                        </Button>
+                    </DropdownMenuItem>
                 </DropdownMenuGroup>
+
             </DropdownMenuContent>
         </DropdownMenu>
     )
