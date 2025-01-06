@@ -49,7 +49,7 @@ export const UserMenu = () => {
                         </Link>
                     </DropdownMenuItem>
                 </DropdownMenuGroup>
-                {user?.role === "creator" && (
+                {/* {user?.role === "creator" && (
                     <>
                         <DropdownMenuSeparator className="bg-green-500 " />
                         <DropdownMenuGroup>
@@ -60,11 +60,13 @@ export const UserMenu = () => {
                             </DropdownMenuItem>
                         </DropdownMenuGroup>
                     </>
-                )}
+                )} */}
                 <DropdownMenuSeparator className="bg-green-500 " />
                 <DropdownMenuGroup>
-                    <DropdownMenuItem asChild className="">
-                        Sign out
+                    <DropdownMenuItem className="cursor-pointer hover:text-green-400 hover:bg-transparent text-lg">
+                        <Link href="/settings">
+                            Settings
+                        </Link>
                     </DropdownMenuItem>
                 </DropdownMenuGroup>
             </DropdownMenuContent>
