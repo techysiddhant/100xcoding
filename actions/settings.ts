@@ -4,33 +4,33 @@ import { getSession } from "@/lib/getSession";
 import { getSignedUrlForS3Object } from "@/lib/s3";
 import { appendDateToFileName } from "@/lib/utils";
 import { profilePhotoSchema } from "@/lib/zod";
-import { parseWithZod } from "@conform-to/zod";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 async function createUploadUrlAction(key: string, type: string) {
   return await getSignedUrlForS3Object(key, type);
 }
-export async function updateProfilePhoto(prevState: any, formData: FormData) {
+type CreateProfilePhotoSchema = z.infer<typeof profilePhotoSchema>;
+export async function updateProfilePhoto(values: CreateProfilePhotoSchema) {
   // Check auth user
   const data = await getSession();
 
   if (!data || !data.session || !data.user) {
     redirect("/sign-in?callbackUrl=/settings");
   }
-  const user = data.user;
-  const submission = parseWithZod(formData, { schema: profilePhotoSchema });
-  if (submission.status !== "success") {
-    return submission.reply();
+  const result = profilePhotoSchema.safeParse(values);
+  if (result.error) {
+    return { success: false, error: result.error.format() };
   }
-  const image = submission.value.image;
+  const image = values.image;
   const allowedTypes = ["image/jpeg", "image/jpg", "image/png"];
   if (!allowedTypes.includes(image?.type!)) {
     return {
       status: 400,
       message: "Only JPEG, JPG, and PNG files are allowed.",
+      success: false,
     };
   }
   const fileNameWithDate = appendDateToFileName(image?.name!);
-  console.log("FILENAME WITH DATE", fileNameWithDate);
   const modifiedFile = new File([image as Blob], fileNameWithDate, {
     type: image?.type,
   });
@@ -40,9 +40,18 @@ export async function updateProfilePhoto(prevState: any, formData: FormData) {
     body: modifiedFile,
   });
   if (response.ok && response.status === 200) {
-    // console.log(response);
-    // TODO update filename in db
+    return {
+      status: response.status,
+      success: true,
+      message: "File uploaded successfully.",
+      image: fileNameWithDate,
+    };
   } else {
-    // console.log(response);
+    return {
+      success: false,
+      status: response.status,
+      error: response.statusText,
+      message: "Something went wrong.",
+    };
   }
 }

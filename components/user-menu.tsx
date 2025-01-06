@@ -12,6 +12,7 @@ import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
 import { FaUser } from "react-icons/fa6";
 import { Button } from "./ui/button";
+import { getImageUrl } from "@/lib/utils";
 
 export const UserMenu = () => {
     const {
@@ -21,11 +22,11 @@ export const UserMenu = () => {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger>
-                <Avatar className="w-14 h-14">
+                <Avatar className="w-14 h-14 rounded-full">
                     <AvatarImage
-                        src={user?.image ? user?.image : `https://avatar.vercel.sh/${user?.name}.svg?text=${user?.name.slice(0, 1).toUpperCase()}`}
+                        src={user?.image ? getImageUrl(user?.image) : `https://avatar.vercel.sh/${user?.name}.svg?text=${user?.name.slice(0, 1).toUpperCase()}`}
                         alt="profile-picture"
-                        className="object-contain"
+                        className="size-14"
                     />
                     <AvatarFallback className="bg-green-600 text-green-500 uppercase text-xl font-semibold">
                         {user?.name ? user?.name?.slice(0, 1) : "C"}

@@ -26,10 +26,13 @@ const aj = arcjet({
 const betterAuthHandlers = toNextJsHandler(auth.handler);
 // export const { POST, GET } = toNextJsHandler(auth);
 const ajProtectedPOST = async (req: NextRequest) => {
+  // console.log("req", req);
   const { email } = await req.clone().json();
-
+  if (!email) {
+    return betterAuthHandlers.POST(req);
+  }
   const decision = await aj.protect(req, { email });
-  console.log(decision.isDenied());
+  // console.log(decision.isDenied());
   if (decision.isDenied()) {
     if (decision.reason.isEmail()) {
       let message = "";
@@ -59,6 +62,5 @@ const ajProtectedPOST = async (req: NextRequest) => {
     return betterAuthHandlers.POST(req);
   }
 };
-
 export { ajProtectedPOST as POST };
 export const { GET } = betterAuthHandlers;

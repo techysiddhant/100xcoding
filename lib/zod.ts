@@ -34,5 +34,19 @@ export const resetPasswordSchema = object({
   path: ["confirmPassword"],
 });
 export const profilePhotoSchema = z.object({
-  image: z.custom<File>().optional(),
+  image: z
+    .custom<File>((file) => {
+      if (!file) return true; // Optional field
+
+      const validTypes = ["image/png", "image/jpeg", "image/jpg"];
+      if (!validTypes.includes(file.type)) {
+        return false; // Invalid file type
+      }
+      if (file.size > 1024 * 1024) {
+        return false; // File size exceeds 1 MB
+      }
+
+      return true;
+    }, "Invalid file format or size")
+    .optional(),
 });

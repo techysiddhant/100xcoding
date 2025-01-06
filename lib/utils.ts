@@ -21,8 +21,9 @@ export const getErrorMessage = (error: unknown): string => {
 
   return message;
 };
-export function getImageUrl(fileKey: string) {
-  return `${process.env.NEXT_PUBLIC_BUCKET_URL as string}/${fileKey}`;
+export function getImageUrl(image: string) {
+  if (image.startsWith("http")) return image;
+  return `${process.env.NEXT_PUBLIC_BUCKET_URL as string}/${image}`;
 }
 export const validateFileType = (
   file: File,
