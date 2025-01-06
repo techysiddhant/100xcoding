@@ -1,7 +1,11 @@
 import React from 'react'
 import { SettingForm } from '../_components/settings/setting-form'
+import { getSession } from '@/lib/getSession'
+import { redirect } from 'next/navigation';
 
-const SettingsPage = () => {
+const SettingsPage = async () => {
+    const session = await getSession();
+    if (!session) return redirect("/sign-in?callbackUrl=/settings");
     return (
         <div className='container mx-auto px-4 py-8 text-white'>
             <div className="space-y-4">
