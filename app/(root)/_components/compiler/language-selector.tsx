@@ -41,17 +41,12 @@ function LanguageSelector({ hasAccess }: { hasAccess: boolean }) {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setIsOpen(!isOpen)}
-                className={`group relative flex items-center gap-3 px-4 py-2.5 bg-dark-500 
+                className={`group relative flex items-center gap-3 px-4 py-2 bg-dark-500 
       rounded-lg transition-all hover:bg-dark-500/50 
        duration-200 border border-dark-600/50 hover:border-green-500
        ${!hasAccess && language !== "javascript" ? "opacity-50 cursor-not-allowed" : ""}`}
             >
                 {/* Decoration */}
-                {/* <div
-                    className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-purple-500/5 
-        rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
-                    aria-hidden="true"
-                /> */}
 
                 <div className="size-6 rounded-md bg-gray-800/50 p-0.5 group-hover:scale-110 transition-transform">
                     <Image

@@ -1,12 +1,16 @@
 "use client";
 import { motion } from "framer-motion";
-import { defineMonacoThemes, LANGUAGE_CONFIG } from "@/constants/compiler";
+import { LANGUAGE_CONFIG } from "@/constants/compiler";
 import useMounted from "@/hooks/useMounted";
 import { useCodeEditorStore } from "@/store/useCodeEditorStore";
 import { RotateCcwIcon, ShareIcon, TypeIcon } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { Editor } from "@monaco-editor/react";
+import { EditorBox } from "./editor-box";
+import { OutputPanel } from "./output-panel";
+import { ThemeSelector } from "./theme-selector";
+import LanguageSelector from "./language-selector";
+import { RunButton } from "./run-button";
 
 export const EditorPanel = () => {
     const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
@@ -29,9 +33,7 @@ export const EditorPanel = () => {
         if (editor) editor.setValue(defaultCode);
         localStorage.removeItem(`editor-code-${language}`);
     };
-    const handleEditorChange = (value: string | undefined) => {
-        if (value) localStorage.setItem(`editor-code-${language}`, value);
-    };
+
 
     const handleFontSizeChange = (newSize: number) => {
         const size = Math.min(Math.max(newSize, 12), 24);
@@ -44,19 +46,22 @@ export const EditorPanel = () => {
         <div className="relative">
             <div className="relative bg-dark-400 backdrop-blur rounded-xl border border-white/[0.05] p-6">
                 {/* header */}
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex flex-wrap gap-y-3 items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
                         <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#1e1e2e] ring-1 ring-white/5">
-                            <Image src={"/" + language + ".png"} alt="Logo" width={24} height={24} />
+                            <Image src={"/" + language + ".png"} alt={language} width={24} height={24} />
                         </div>
                         <div>
                             <h2 className="text-sm font-medium text-white">Code Editor</h2>
                             <p className="text-xs text-green-500">Write and execute your code</p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <ThemeSelector />
+                        <LanguageSelector hasAccess />
+
                         {/* Font Size Slider */}
-                        <div className="flex items-center gap-3 px-3 py-2 bg-dark-500/95 rounded-lg ring-1 ring-white/5">
+                        <div className="flex items-center gap-3 px-3 py-2.5 bg-dark-500/95 rounded-lg ring-1 ring-white/5">
                             <TypeIcon className="size-4 text-gray-200" />
                             <div className="flex items-center gap-3">
                                 <input
@@ -76,7 +81,7 @@ export const EditorPanel = () => {
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.95 }}
                             onClick={handleRefresh}
-                            className="p-2 bg-dark-500/95 hover:bg-[#2a2a3a] rounded-lg ring-1 ring-white/5 transition-colors"
+                            className="p-3 bg-dark-500/95 hover:bg-[#2a2a3a] rounded-lg ring-1 ring-white/5 transition-colors"
                             aria-label="Reset to default code"
                         >
                             <RotateCcwIcon className="size-4 text-gray-200" />
@@ -86,48 +91,18 @@ export const EditorPanel = () => {
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
                             onClick={() => setIsShareDialogOpen(true)}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg overflow-hidden bg-gradient-to-r
-                from-green-700 to-green-500 opacity-90 hover:opacity-100 transition-opacity"
+                            className="inline-flex group items-center gap-2 px-4 py-2.5 rounded-lg overflow-hidden border border-green-500 hover:bg-green-700/50 hover:border-green-700/50  opacity-90 hover:opacity-100 transition-opacity"
                         >
-                            <ShareIcon className="size-4 text-white" />
-                            <span className="text-sm font-medium text-white ">Share</span>
+                            <ShareIcon className="size-4 text-white group-hover:text-green-400" />
+                            <span className="text-sm font-medium text-white group-hover:text-green-400">Share</span>
                         </motion.button>
+                        <RunButton />
                     </div>
                 </div>
                 {/* editor */}
-                <div className="relative group rounded-xl overflow-hidden ring-1 ring-white/[0.05]">
-                    {/* here check for user */}
-                    <Editor
-                        height="600px"
-                        language={LANGUAGE_CONFIG[language].monacoLanguage}
-                        onChange={handleEditorChange}
-                        theme={theme}
-                        beforeMount={defineMonacoThemes}
-                        onMount={(editor) => setEditor(editor)}
-                        options={{
-                            minimap: { enabled: false },
-                            fontSize,
-                            automaticLayout: true,
-                            scrollBeyondLastLine: false,
-                            padding: { top: 16, bottom: 16 },
-                            renderWhitespace: "selection",
-                            fontFamily: '"Fira Code", "Cascadia Code", Consolas, monospace',
-                            fontLigatures: true,
-                            cursorBlinking: "smooth",
-                            smoothScrolling: true,
-                            contextmenu: true,
-                            renderLineHighlight: "all",
-                            lineHeight: 1.6,
-                            letterSpacing: 0.5,
-                            roundedSelection: true,
-                            scrollbar: {
-                                verticalScrollbarSize: 8,
-                                horizontalScrollbarSize: 8,
-                            },
-                        }}
-                    />
-
-                    {/* for loading show the editor skeleton */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <EditorBox />
+                    <OutputPanel />
                 </div>
             </div>
             {/* {isShareDialogOpen && <ShareSnippetDialog onClose={() => setIsShareDialogOpen(false)} />} */}
