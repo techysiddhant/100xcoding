@@ -11,6 +11,7 @@ import { OutputPanel } from "./output-panel";
 import { ThemeSelector } from "./theme-selector";
 import LanguageSelector from "./language-selector";
 import { RunButton } from "./run-button";
+import { ShareSnippetDialog } from "./share-snippet-dialog";
 
 export const EditorPanel = () => {
     const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
@@ -105,7 +106,7 @@ export const EditorPanel = () => {
                     <OutputPanel />
                 </div>
             </div>
-            {/* {isShareDialogOpen && <ShareSnippetDialog onClose={() => setIsShareDialogOpen(false)} />} */}
+            {isShareDialogOpen && <ShareSnippetDialog onClose={() => setIsShareDialogOpen(false)} />}
         </div>
     )
 }
