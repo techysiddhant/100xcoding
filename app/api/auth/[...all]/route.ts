@@ -1,4 +1,67 @@
-import { auth } from "@/lib/auth"; // path to your auth file
+import { auth } from "@/lib/auth";
 import { toNextJsHandler } from "better-auth/next-js";
+import arcjet, { protectSignup } from "@arcjet/next";
+import { NextRequest, NextResponse } from "next/server";
+import { env } from "@/env";
+const aj = arcjet({
+  key: env.ARCJET_KEY!,
+  rules: [
+    protectSignup({
+      email: {
+        mode: "LIVE",
+        block: ["DISPOSABLE", "INVALID", "NO_MX_RECORDS"],
+      },
+      bots: {
+        mode: "LIVE",
+        allow: [],
+      },
+      rateLimit: {
+        // uses a sliding window rate limit
+        mode: "LIVE",
+        interval: "10m", // counts requests over a 10 minute sliding window
+        max: 5000, // allows 5 submissions within the window
+      },
+    }),
+  ],
+});
+const betterAuthHandlers = toNextJsHandler(auth.handler);
+// export const { POST, GET } = toNextJsHandler(auth);
+const ajProtectedPOST = async (req: NextRequest) => {
+  // console.log("req", req);
+  const { email } = await req.clone().json();
+  if (!email) {
+    return betterAuthHandlers.POST(req);
+  }
+  const decision = await aj.protect(req, { email });
+  // console.log(decision.isDenied());
+  if (decision.isDenied()) {
+    if (decision.reason.isEmail()) {
+      let message = "";
+      if (decision.reason.emailTypes.includes("INVALID")) {
+        message = "email address format is invalid. Is there a typo?";
+      } else if (decision.reason.emailTypes.includes("DISPOSABLE")) {
+        message = "we do not allow disposable email addresses.";
+      } else if (decision.reason.emailTypes.includes("NO_MX_RECORDS")) {
+        message =
+          //   "your email domain does not have an MX record. Is there a typo?";
+          "your email did not configure properly. Is there a typo?";
+      } else {
+        message = "invalid email.";
+      }
 
-export const { POST, GET } = toNextJsHandler(auth);
+      return NextResponse.json(
+        {
+          message,
+          reason: decision.reason,
+        },
+        { status: 400 }
+      );
+    } else {
+      return NextResponse.json({ message: "Forbidden" }, { status: 403 });
+    }
+  } else {
+    return betterAuthHandlers.POST(req);
+  }
+};
+export { ajProtectedPOST as POST };
+export const { GET } = betterAuthHandlers;
