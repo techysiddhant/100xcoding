@@ -11,6 +11,8 @@ export const env = createEnv({
     DISCORD_CLIENT_SECRET: z.string().min(1),
     EMAIL_VERIFICATION_CALLBACK_URL: z.string().url(),
     ARCJET_KEY: z.string().min(1),
+    RESEND_API_KEY: z.string().min(1),
+    RESEND_EMAIL: z.string().min(1),
   },
   client: {
     NEXT_PUBLIC_BETTER_AUTH_URL: z.string().url(),
@@ -32,6 +34,8 @@ export const env = createEnv({
       process.env.EMAIL_VERIFICATION_CALLBACK_URL,
     NEXT_PUBLIC_ROOT_DOMAIN: process.env.NEXT_PUBLIC_ROOT_DOMAIN,
     NEXT_PUBLIC_PORTAL_DOMAIN: process.env.NEXT_PUBLIC_PORTAL_DOMAIN,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    RESEND_EMAIL: process.env.RESEND_EMAIL,
     // NEXT_PUBLIC_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_PUBLISHABLE_KEY,
   },
   // For Next.js >= 13.4.4, you only need to destructure client variables:

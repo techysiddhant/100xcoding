@@ -13,6 +13,18 @@ import { createJiti } from "jiti";
  */
 const nextConfig = {
   /* config options here */
+  experimental: {
+    serverActions: {
+      allowedOrigins: ["app.localhost:3000"],
+    },
+  },
+  images:{
+    remotePatterns:[
+      {
+        hostname:"images.unsplash.com",
+      }
+    ]
+  }
 }
 
 export default nextConfig;

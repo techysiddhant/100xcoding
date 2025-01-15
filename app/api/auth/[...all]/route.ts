@@ -29,9 +29,9 @@ const betterAuthHandlers = toNextJsHandler(auth.handler);
 const ajProtectedPOST = async (req: NextRequest) => {
   // console.log("req", req);
   const { email } = await req.clone().json();
-  if (!email) {
-    return betterAuthHandlers.POST(req);
-  }
+  // if (!email) {
+  //   return betterAuthHandlers.POST(req);
+  // }
   const decision = await aj.protect(req, { email });
   // console.log(decision.isDenied());
   if (decision.isDenied()) {

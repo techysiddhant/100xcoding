@@ -6,12 +6,14 @@ import { username } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
 import { userRoleEnum } from "@/db/schema";
+import { sendEmail } from "@/actions/email";
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
   }),
   baseURL: env.NEXT_PUBLIC_BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
+  trustedOrigins: [env.NEXT_PUBLIC_BETTER_AUTH_URL],
   plugins: [admin(), username(), nextCookies()],
   session: {
     expiresIn: 60 * 60 * 24 * 7, // 7 days
@@ -40,11 +42,11 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     sendResetPassword: async ({ user, url }) => {
       // TODO: send email
-      //   await sendEmail({
-      //     to: user.email,
-      //     subject: "Reset your password",
-      //     url: url,
-      //   });
+      await sendEmail({
+        to: user.email,
+        subject: "Reset your password",
+        url: url,
+      });
     },
   },
 
@@ -54,11 +56,11 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, token }) => {
       const verificationUrl = `${env.NEXT_PUBLIC_BETTER_AUTH_URL}/api/auth/verify-email?token=${token}&callbackURL=${env.EMAIL_VERIFICATION_CALLBACK_URL}`;
       //TODO: send email
-      //   await sendEmail({
-      //     to: user.email,
-      //     subject: "Verify your email address",
-      //     url: verificationUrl,
-      //   });
+      await sendEmail({
+        to: user.email,
+        subject: "Verify your email address",
+        url: verificationUrl,
+      });
     },
   },
   socialProviders: {
@@ -72,3 +74,5 @@ export const auth = betterAuth({
     },
   },
 });
+
+export type Session = typeof auth.$Infer.Session;
