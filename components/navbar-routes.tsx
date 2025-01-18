@@ -8,6 +8,7 @@ import { useSession } from "@/lib/auth-client";
 import { Button } from "./ui/button";
 import { Logo } from "./branding/logo";
 import { UserMenu } from "./user-menu";
+import { ThemeToggler } from "./theme-toggler";
 
 export const NavbarRoutes = () => {
     const {
@@ -45,6 +46,7 @@ export const NavbarRoutes = () => {
                         </div>
                     )
                 }
+                <ThemeToggler />
             </div>
         </div>
     )

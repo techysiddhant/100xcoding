@@ -3,6 +3,7 @@ import { Raleway } from "next/font/google";
 import "./globals.css";
 import { Toaster } from 'sonner'
 import { Navbar } from "@/components/navbar";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 const raleway = Raleway({
   variable: "--font-raleway",
   subsets: ["latin"],
@@ -19,11 +20,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
         className={`${raleway.variable}  antialiased`}
       >
-        {children}
+        <ThemeProvider attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange>
+          {children}
+        </ThemeProvider>
         <Toaster closeButton position="top-right" richColors />
       </body>
     </html>
