@@ -1,8 +1,11 @@
-import React from 'react'
 
 const CompilerPage = () => {
     return (
-        <div>CompilerPage</div>
+        <div className="container mx-auto p-4">
+            <div className="rounded-xl bg-muted">
+
+            </div>
+        </div>
     )
 }
 
