@@ -16,7 +16,7 @@ export const NavbarRoutes = () => {
     } = useSession();
     const user = session?.user;
     return (
-        <div className="hidden bg-dark-500/30 lg:flex items-center w-full  py-2 justify-around">
+        <div className="hidden border-b dark:border-accent lg:flex items-center w-full  py-2 justify-around">
             <div>
                 <Link aria-label="100xcoding logo" href="/">
                     <Logo />
@@ -26,11 +26,13 @@ export const NavbarRoutes = () => {
                 {navbarRoutes.map((route) => {
                     return <NavbarItem key={route.id} {...route} />;
                 })}
-                <Link href={"https://blogs.100xcoding.com"} aria-label={"blogs"} className={
-                    "text-white tracking-wider font-[600]  transition-all hover:text-green-500 "
-                }>
-                    Blogs
-                </Link>
+                <Button asChild>
+                    <Link href={"https://blogs.100xcoding.com"} aria-label={"blogs"} className={
+                        "tracking-wider font-[600]  transition-all hover:text-green-500 "
+                    }>
+                        Blogs
+                    </Link>
+                </Button>
                 {
                     user ? (
                         <UserMenu />
@@ -58,13 +60,28 @@ const NavbarItem = ({ path, text }: { path: string; text: string }) => {
         (pathname === "/" && path === "/") ||
         pathname === path ||
         pathname?.startsWith(`${path}/`);
-
+    console.log(pathname);
     return (
-        <Link href={path} aria-label={text} className={cn(
-            "text-white tracking-wider font-[600]  transition-all hover:text-green-500 ",
-            isActive && "text-green-500 hover:text-green-300",
-        )}>
-            {text}
-        </Link>
+        <>
+            {
+                pathname !== "/" ? (
+                    <Link href={path} aria-label={text} className={cn(
+                        " tracking-wider font-[600]  transition-all hover:text-green-300 ",
+                        isActive && "text-primary hover:text-green-300",
+                    )}>
+                        {text}
+                    </Link>
+                ) : (
+                    <Link href={path} aria-label={text} className={cn(
+                        "text-white tracking-wider font-[600]  transition-all hover:text-green-500 ",
+                        isActive && "text-green-500 hover:text-green-300",
+                    )}>
+                        {text}
+                    </Link>
+                )
+            }
+
+        </>
+
     )
 }

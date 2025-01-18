@@ -84,14 +84,14 @@ body {
 
 }
 
-/* @layer base {
+@layer base {
   * {
     @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
   }
-} */
+}
 /* @layer utilities {
   .shad-primary-btn {
     @apply bg-green-500 hover:bg-green-500/80 text-white !important;

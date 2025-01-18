@@ -3,7 +3,7 @@ import { placeholderBlurhash } from '../../../lib/utils'
 import poster from '../../../public/100xcoding-auth-image.webp'
 const AuthLayout = ({ children }: { children: React.ReactNode }) => {
     return (
-        <div className='bg-muted justify-center  flex h-screen overflow-hidden'>
+        <div className='bg-muted dark:bg-background justify-center  flex h-screen overflow-hidden'>
             <div className="container   mx-auto py-10 remove-scrollbar overflow-y-scroll ">
                 {children}
             </div>
