@@ -23,12 +23,7 @@ export default function RootLayout({
       <body
         className={`${raleway.variable}  antialiased`}
       >
-        <div className="flex flex-col min-h-screen bg-cb-300">
-          <Navbar />
-          <main className="flex-1">
-            {children}
-          </main>
-        </div>
+        {children}
         <Toaster closeButton position="top-right" richColors />
       </body>
     </html>
