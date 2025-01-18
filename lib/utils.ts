@@ -29,3 +29,7 @@ export const getBlurDataURL = async (url: string | null) => {
 export const getAssetUrl = (name: string) => {
   return `${env.NEXT_PUBLIC_BETTER_AUTH_URL}/${name}`;
 };
+export function getImageUrl(image: string) {
+  if (image.startsWith("http")) return image;
+  return `${process.env.NEXT_PUBLIC_BUCKET_URL as string}/${image}`;
+}
