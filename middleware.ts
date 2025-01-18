@@ -4,7 +4,7 @@ import { betterFetch } from "@better-fetch/fetch";
 import { Session } from "./lib/auth";
 const authRoutes = ["/sign-in", "/sign-up"];
 const passwordRoutes = ["/reset-password", "/forgot-password"];
-const protectedRoutes = ["/compiler"];
+const protectedRoutes = ["/compile"];
 export default async function middleware(req: NextRequest) {
   const url = req.nextUrl;
 
