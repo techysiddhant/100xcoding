@@ -43,7 +43,7 @@ function LanguageSelector({ hasAccess }: { hasAccess: boolean }) {
                 onClick={() => setIsOpen(!isOpen)}
                 className={`group relative flex items-center gap-3 px-4 py-2  
       rounded-lg transition-all 
-       duration-200 border hover:border-secondary-foreground
+       duration-200 border hover:border-secondary-foreground dark:border-muted-foreground
        ${!hasAccess && language !== "javascript" ? "opacity-50 cursor-not-allowed" : ""}`}
             >
                 {/* Decoration */}
@@ -76,11 +76,11 @@ function LanguageSelector({ hasAccess }: { hasAccess: boolean }) {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 8, scale: 0.96 }}
                         transition={{ duration: 0.2 }}
-                        className="absolute top-full left-0 mt-2 w-64 bg-white/90 
+                        className="absolute top-full left-0 mt-2 w-64 bg-white/90 dark:bg-background dark:border-none 
            rounded-xl border shadow-2xl py-2 z-50"
                     >
-                        <div className="px-3 pb-2 mb-2 border-b border-secondary-foreground">
-                            <p className="text-xs font-medium text-secondary-foreground">Select Language</p>
+                        <div className="px-3 pb-2 mb-2 border-b border-secondary-foreground dark:border-muted-foreground">
+                            <p className=" font-medium text-secondary-foreground">Select Language</p>
                         </div>
 
                         <div className="max-h-[280px] overflow-y-auto overflow-x-hidden">

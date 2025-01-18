@@ -38,7 +38,7 @@ export const ThemeSelector = () => {
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setIsOpen(!isOpen)}
                 className="w-48 group relative flex items-center gap-2 px-4 py-2  hover:bg-dark-500/50 
-        rounded-lg transition-all duration-200 border hover:border-secondary-foreground"
+        rounded-lg transition-all duration-200 border dark:border-muted-foreground hover:border-secondary-foreground"
             >
                 {/* hover state bg decorator */}
                 <div className="absolute inset-0 bg-gradient-to-r from-cb-500/5 to-cb-300/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -65,10 +65,10 @@ export const ThemeSelector = () => {
                         exit={{ opacity: 0, y: 8, scale: 0.96 }}
                         transition={{ duration: 0.2 }}
                         className="absolute top-full left-0 mt-2 w-full min-w-[240px]  
-             rounded-xl  border bg-white/90 shadow-2xl py-2 z-50"
+             rounded-xl  border bg-white/90 dark:bg-background dark:border-none shadow-2xl py-2 z-50"
                     >
-                        <div className="px-2 pb-2 mb-2 border-b border-secondary-foreground">
-                            <p className="text-sm font-medium  text-secondary-foreground px-2">Select Theme</p>
+                        <div className="px-2 pb-2 mb-2 border-b border-secondary-foreground dark:border-muted-foreground">
+                            <p className=" font-medium  text-secondary-foreground px-2">Select Theme</p>
                         </div>
 
                         {THEMES.map((t, index) => (

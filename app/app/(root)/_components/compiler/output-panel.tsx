@@ -17,14 +17,14 @@ export const OutputPanel = () => {
         setTimeout(() => setIsCopied(false), 2000);
     };
     return (
-        <div className="relative rounded-xl p-4 border shadow">
+        <div className="relative rounded-xl p-4 border dark:border-muted-foreground shadow">
             {/* Header */}
             <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                     <div className="flex items-center justify-center w-6 h-6 rounded bg-dark-500/95 ring-1 ring-gray-800/50">
-                        <Terminal className="size-5 text-secondary-foreground" />
+                        <Terminal className="size-5 text-secondary-foreground dark:text-primary" />
                     </div>
-                    <span className="text-sm font-medium text-secondary-foreground">Output</span>
+                    <span className="text-sm font-medium text-secondary-foreground dark:text-primary">Output</span>
                 </div>
                 {hasContent && (
                     <button
@@ -48,7 +48,7 @@ export const OutputPanel = () => {
             </div>
             {/* Output screen */}
             <div className="relative">
-                <div className="relative  border border-muted-foreground 
+                <div className="relative  border border-muted-foreground  dark:border-muted-foreground/50
         rounded-xl p-4 h-[600px] overflow-auto font-mono text-sm">
                     {
                         isRunning ? (<RunningCodeSkeleton />) : error ? (
@@ -68,8 +68,8 @@ export const OutputPanel = () => {
                                 <pre className="whitespace-pre-wrap text-secondary-foreground">{output}</pre>
                             </div>
                         ) : (
-                            <div className="h-full flex flex-col items-center justify-center text-gray-800">
-                                <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-gray-800/50 ring-1 ring-gray-700/50 mb-4">
+                            <div className="h-full flex flex-col items-center justify-center text-gray-800 dark:text-white">
+                                <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-gray-400/50 dark:bg-accent ring-1 ring-gray-700/50 mb-4">
                                     <Clock className="w-6 h-6" />
                                 </div>
                                 <p className="text-center">Run your code to see the output here...</p>

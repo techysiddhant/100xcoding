@@ -41,7 +41,7 @@ export const EditorPanel = () => {
     if (!mounted) return null;
     return (
         <div className="relative">
-            <div className="relative  shadow backdrop-blur rounded-xl border  p-6">
+            <div className="relative  shadow backdrop-blur rounded-xl border dark:border-none  p-6">
                 {/* header */}
                 <div className="flex flex-wrap gap-y-3 items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
@@ -58,7 +58,7 @@ export const EditorPanel = () => {
                         <LanguageSelector hasAccess />
 
                         {/* Font Size Slider */}
-                        <div className="flex items-center gap-3 px-3 py-2.5 bg-dark-500/95 rounded-lg ring-1 ring-white/5">
+                        <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-muted-foreground">
                             <TypeIcon className="size-4 text-secondary-foreground" />
                             <div className="flex items-center gap-3">
                                 <input
@@ -78,7 +78,7 @@ export const EditorPanel = () => {
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.95 }}
                             onClick={handleRefresh}
-                            className="p-3 bg-white group hover:bg-primary rounded-lg border border-primary  transition-colors"
+                            className="p-3  group hover:bg-primary rounded-lg border border-primary  transition-colors"
                             aria-label="Reset to default code"
                         >
                             <RotateCcwIcon className="size-4 text-secondary-foreground group-hover:text-white" />
