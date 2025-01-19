@@ -26,7 +26,7 @@ export const NavbarRoutes = () => {
                 {navbarRoutes.map((route) => {
                     return <NavbarItem key={route.id} {...route} />;
                 })}
-                <Button asChild>
+                <Button asChild variant={'outline'}>
                     <Link href={"https://blogs.100xcoding.com"} aria-label={"blogs"} className={
                         "tracking-wider font-[600]  transition-all hover:text-green-500 "
                     }>
