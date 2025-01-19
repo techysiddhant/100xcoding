@@ -3,7 +3,6 @@
 import db from "@/db";
 import { snippet } from "@/db/schema";
 import { getSession } from "@/lib/get-session";
-import { snippetSchema } from "@/lib/zod";
 import { redirect } from "next/navigation";
 
 export async function addSnippet({
@@ -22,15 +21,26 @@ export async function addSnippet({
   if (!language || !code || !title) {
     return {
       error: "Language, code, title all are required",
+      status: false,
     };
   }
   const user = session.user;
 
-  await db.insert(snippet).values({
-    title: title,
-    username: user?.username ?? user.name,
-    userId: user.id,
-    language: language,
-    code: code,
-  });
+  try {
+    await db.insert(snippet).values({
+      title: title,
+      username: user?.username ?? user.name,
+      userId: user.id,
+      language: language,
+      code: code,
+    });
+    return {
+      status: true,
+    };
+  } catch (error) {
+    return {
+      error,
+      status: false,
+    };
+  }
 }
