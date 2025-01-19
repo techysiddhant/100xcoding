@@ -1,43 +1,44 @@
 "use client";
-
-import { useState } from "react";
-import { ShareIcon, X } from "lucide-react";
+import { ShareIcon } from "lucide-react";
 import { useCodeEditorStore } from "@/hooks/use-code-editor-store";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
-
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogFooter,
     DialogHeader,
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Button } from "@/components/ui/button";
+import { addSnippet } from "@/actions/snippet";
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
+import { z } from "zod";
+import { snippetSchema } from "@/lib/zod";
+import { Form } from "@/components/ui/form";
+import { CustomFormField } from "@/components/custom-form-field";
+import { FormFieldType } from "@/types";
+import { LoadingButton } from "@/components/loading-button";
 export const ShareSnippetDialog = () => {
-    const [title, setTitle] = useState("");
-    const [isSharing, setIsSharing] = useState(false);
     const { language, getCode } = useCodeEditorStore();
-    // const createSnippet = useMutation(api.snippets.createSnippet);
-    const handleShare = async (e: React.FormEvent) => {
-        e.preventDefault();
-
-        setIsSharing(true);
+    const form = useForm<z.infer<typeof snippetSchema>>({
+        resolver: zodResolver(snippetSchema),
+        defaultValues: {
+            title: "",
+        },
+    })
+    const onSubmit = async (values: z.infer<typeof snippetSchema>) => {
 
         try {
             const code = getCode();
-            // await createSnippet({ title, language, code });
-            // onClose();
-            setTitle("");
+            const title = values.title;
+            await addSnippet({ language, code, title });
             toast.success("Snippet shared successfully");
+            form.reset();
         } catch (error) {
-            // console.log("Error creating snippet:", error);
             toast.error("Error creating snippet");
-        } finally {
-            setIsSharing(false);
         }
     };
     return (
@@ -56,17 +57,23 @@ export const ShareSnippetDialog = () => {
                 <DialogContent className="sm:max-w-[425px]">
                     <DialogHeader>
                         <DialogTitle>Share Snippet</DialogTitle>
-
                     </DialogHeader>
-                    <div className="">
-                        <Label htmlFor="name" className="text-right">
-                            Snippet Title
-                        </Label>
-                        <Input id="name" value="Pedro Duarte" className="col-span-3" />
+                    <div>
+                        <Form {...form}>
+                            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                                <CustomFormField fieldType={FormFieldType.INPUT} control={form.control}
+                                    name="title"
+                                    label="Title"
+                                    placeholder="Enter Snippet Title" />
+                                <DialogFooter>
+                                    <DialogClose asChild>
+                                        <LoadingButton type="submit">Share</LoadingButton>
+                                    </DialogClose>
+                                </DialogFooter>
+                            </form>
+                        </Form>
                     </div>
-                    <DialogFooter>
-                        <Button type="submit">Share</Button>
-                    </DialogFooter>
+
                 </DialogContent>
             </Dialog>
 

@@ -50,3 +50,8 @@ export const profilePhotoSchema = z.object({
     }, "Invalid file format or size")
     .optional(),
 });
+export const snippetSchema = z.object({
+  title: z
+    .string({ required_error: "Title is required" })
+    .min(3, "Title Must be 3 character long"),
+});

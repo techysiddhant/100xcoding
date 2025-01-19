@@ -5,6 +5,7 @@ import {
   timestamp,
   boolean,
   pgEnum,
+  uuid,
 } from "drizzle-orm/pg-core";
 // Define the ENUM type for role
 export const userRoleEnum = pgEnum("user_role", [
@@ -67,4 +68,16 @@ export const verification = pgTable("verification", {
   expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at"),
   updatedAt: timestamp("updated_at"),
+});
+
+export const snippet = pgTable("snippets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  username: text("username").notNull(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  language: text("language").notNull(),
+  code: text("code").notNull(),
 });

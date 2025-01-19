@@ -14,6 +14,7 @@ export const RunButton = () => {
         const result = getExecutionResult();
 
         if (user && result) {
+            // console.log(language, result.code);
             // save here the execution in convex
             //   await saveExecution({
             //     language,
