@@ -81,3 +81,5 @@ export const snippet = pgTable("snippets", {
   language: text("language").notNull(),
   code: text("code").notNull(),
 });
+
+export type Snippet = typeof snippet.$inferSelect;
