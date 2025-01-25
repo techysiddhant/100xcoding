@@ -113,7 +113,7 @@ export const Filter = () => {
                     <span className="text-sm text-gray-500">Snippets found</span>
 
                     {/* view toggle */}
-                    <div className="flex items-center gap-1 p-1 bg-[#1e1e2e] rounded-lg ring-1 ring-gray-800">
+                    <div className="flex items-center gap-1 p-1  dark:bg-[#1e1e2e] rounded-lg ring-1 dark:ring-gray-800">
                         <button
                             onClick={() =>
                                 router.push(
@@ -125,7 +125,7 @@ export const Filter = () => {
                             }
                             className={`p-2 rounded-md transition-all ${view === "grid"
                                 ? "bg-green-500/20 text-green-400"
-                                : "text-gray-400 hover:text-gray-300 hover:bg-[#262637]"
+                                : "dark:hover:text-gray-400 hover:text-gray-300 dark:hover:bg-[#262637] hover:text-primary-foreground hover:bg-primary"
                                 }`}
                         >
                             <Grid className="w-4 h-4" />
@@ -141,7 +141,7 @@ export const Filter = () => {
                             }
                             className={`p-2 rounded-md transition-all ${view === "list"
                                 ? "bg-green-500/20 text-green-400"
-                                : "text-gray-400 hover:text-gray-300 hover:bg-[#262637]"
+                                : "dark:hover:text-gray-400 hover:text-gray-300 hover:bg-primary hover:text-primary-foreground dark:hover:bg-[#262637]"
                                 }`}
                         >
                             <Layers className="w-4 h-4" />
