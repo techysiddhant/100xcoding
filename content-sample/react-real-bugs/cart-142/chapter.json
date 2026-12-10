@@ -1,0 +1,14 @@
+{
+  "slug": "cart-142",
+  "ticket": "CART-142",
+  "title": "“Add 2” only adds one item",
+  "order": 1,
+  "summary": "Customers tap “Add 2” and only one item lands in the cart.",
+  "topics": ["state", "batching"],
+  "editableFiles": ["/AddToCart.js"],
+  "tasks": [
+    { "id": "task-1", "title": "The cart starts empty" },
+    { "id": "task-2", "title": "One tap on “Add 2” adds two items" },
+    { "id": "task-3", "title": "Every tap keeps adding two" }
+  ]
+}

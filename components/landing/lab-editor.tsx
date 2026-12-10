@@ -15,10 +15,57 @@ import {
   XIcon,
 } from "lucide-react";
 import { MarkBraces } from "@/components/brand/logo";
+import { reactTrack } from "@/components/landing/tracks";
+import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 const buggy = ["    setQty(qty + 1);", "    setQty(qty + 1);"];
+// CART-142 is from the public sample lab, so its fix can be shown. Never demo a launch lab's fix.
 const fixed = ["    setQty((q) => q + 1);", "    setQty((q) => q + 1);"];
+
+/** Index of the first editable line in the file (the body of addTwo). */
+const EDIT_START = 6;
+
+type Call = { kind: "updater" | "value"; n: number };
+
+/**
+ * Understand one line of addTwo's body. Supports what a fix looks like here: a blank line,
+ * a comment, setQty(qty + N) or setQty((q) => q + N). Anything else is "unknown".
+ */
+function parseLine(raw: string): Call | null | "unknown" {
+  const line = raw.trim();
+  if (line === "" || line.startsWith("//")) return null;
+  const call = /^setQty\((.*)\);?$/.exec(line);
+  if (!call) return "unknown";
+  const arg = call[1].trim();
+  const updater = /^\(?\s*([A-Za-z_$][\w$]*)\s*\)?\s*=>\s*\1\s*\+\s*(\d+)$/.exec(arg);
+  if (updater) return { kind: "updater", n: Number(updater[2]) };
+  const value = /^qty\s*\+\s*(\d+)$/.exec(arg);
+  if (value) return { kind: "value", n: Number(value[1]) };
+  return "unknown";
+}
+
+/**
+ * Run one click of addTwo the way React does: updates in one event are batched, so every
+ * `qty` in the handler is the value from the last render, while updater functions chain.
+ */
+function simulate(body: string[]): { added: number } | { error: number } {
+  const start = 0;
+  let next = start;
+  for (let i = 0; i < body.length; i++) {
+    const call = parseLine(body[i]);
+    if (call === "unknown") return { error: EDIT_START + i + 1 };
+    if (!call) continue;
+    next = call.kind === "updater" ? next + call.n : start + call.n;
+  }
+  return { added: next - start };
+}
+
+const tests = [
+  { name: "renders with 0 in cart", check: () => true },
+  { name: "Add 2 adds two items", check: (added: number) => added === 2 },
+  { name: "three taps add six", check: (added: number) => added * 3 === 6 },
+];
 
 function code(lines: string[]) {
   return [
@@ -66,41 +113,56 @@ function Highlight({ line }: { line: string }) {
   );
 }
 
-const tests = [
-  { name: "renders with 0 in cart", passWhenBuggy: true },
-  { name: "Add 2 adds two items", passWhenBuggy: false },
-  { name: "three fast taps add six", passWhenBuggy: false },
-];
-
 export function LabEditor() {
-  const [isFixed, setIsFixed] = useState(false);
-  const [ran, setRan] = useState(false);
+  const [body, setBody] = useState(buggy);
+  const [ran, setRan] = useState<ReturnType<typeof simulate> | null>(null);
   const [running, setRunning] = useState(false);
+  const [celebrated, setCelebrated] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
-  const results = tests.map((t) => ({ ...t, pass: isFixed || t.passWhenBuggy }));
-  const passing = ran ? results.filter((r) => r.pass).length : 0;
-  const lines = code(isFixed ? fixed : buggy);
+  const isBuggy = body.every((l, i) => l === buggy[i]);
+  const lines = code(body);
+  const results =
+    ran && "added" in ran ? tests.map((t) => ({ name: t.name, pass: t.check(ran.added) })) : null;
+  const passing = results ? results.filter((r) => r.pass).length : 0;
+  const allPass = passing === tests.length;
+  const live = simulate(body);
+  const liveFixed = "added" in live && live.added === 2;
 
   function run() {
     setRunning(true);
     if (timer.current) clearTimeout(timer.current);
+    // Snapshot the code now, so edits during the run don't change its result.
+    const outcome = simulate(body);
     timer.current = setTimeout(() => {
-      setRan(true);
+      setRan(outcome);
       setRunning(false);
+      const passed = "added" in outcome ? tests.filter((t) => t.check(outcome.added)).length : 0;
+      track("demo_tests_run", { passing: passed, edited: !isBuggy });
+      if (passed === tests.length && !celebrated) {
+        setCelebrated(true);
+        track("demo_tests_passed", {});
+      }
     }, 700);
   }
 
-  function toggleFix() {
+  function edit(i: number, value: string) {
     // Cancel a run in progress so its results can't land on code it never ran.
     if (timer.current) clearTimeout(timer.current);
     setRunning(false);
-    setIsFixed((v) => !v);
-    setRan(false);
+    setRan(null);
+    setBody((b) => b.map((l, j) => (j === i ? value : l)));
+  }
+
+  function toggleFix() {
+    if (timer.current) clearTimeout(timer.current);
+    setRunning(false);
+    setRan(null);
+    setBody(isBuggy ? fixed : buggy);
   }
 
   return (
@@ -114,12 +176,12 @@ export function LabEditor() {
         </div>
         <div className="flex min-w-0 items-center gap-2 rounded-t-lg bg-[#2a2a2e] px-3 py-2 text-xs text-white/90 sm:w-64">
           <MarkBraces className="size-3.5 shrink-0 text-zinc-700 [--brand-accent:var(--color-brand)] [--brand-ink:white]" />
-          <span className="truncate">CART-142 · React interview labs</span>
+          <span className="truncate">CART-142 · Labs · React</span>
           <XIcon className="ml-auto size-3 shrink-0 text-white/40" />
         </div>
         <div className="hidden items-center gap-2 px-3 py-2 text-xs text-white/40 sm:flex">
           <span className="h-3 w-px bg-white/15" />
-          My labs · 100xcoding
+          Labs · 100xcoding
         </div>
         <PlusIcon className="mb-2 hidden size-4 text-white/40 sm:block" />
       </div>
@@ -132,7 +194,7 @@ export function LabEditor() {
         <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-[#1c1c1f] px-3 py-1.5 text-xs">
           <SlidersHorizontalIcon className="size-3 shrink-0 text-white/40" />
           <span className="truncate text-white/50">
-            <span className="text-white/90">100xcoding.com</span>/labs/react-interview/01-add-two
+            <span className="text-white/90">100xcoding.com</span>/learn/react-real-bugs/cart-142
           </span>
         </div>
         <span className="grid size-6 place-items-center rounded-full bg-brand/30 text-[10px] font-semibold text-brand-soft">
@@ -143,10 +205,10 @@ export function LabEditor() {
       {/* lab app bar */}
       <div className="flex items-center gap-3 border-b border-white/10 px-4 py-2.5 text-[13px]">
         <ArrowLeftIcon className="size-3.5 text-white/40" />
-        <span className="shrink-0 whitespace-nowrap text-white/40">Case 1 ·</span>
+        <span className="shrink-0 whitespace-nowrap text-white/40">Chapter 1 of {reactTrack.chapters} ·</span>
         <span className="truncate text-white/90">The &ldquo;Add 2&rdquo; button only adds one item</span>
         <span className="ml-auto hidden shrink-0 items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-white/60 sm:flex">
-          <LockIcon className="size-3" /> 1 graded attempt
+          <LockIcon className="size-3" /> Limited graded submits
         </span>
       </div>
 
@@ -156,8 +218,8 @@ export function LabEditor() {
           <div className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2.5">
             <ChevronRightIcon className="size-3.5 text-white/50" />
             <span className="text-white/90">Your tasks</span>
-            <span className={cn("ml-1 text-white/40", ran && passing === 3 && "text-emerald-400")}>
-              {passing} of 3 pass
+            <span className={cn("ml-1 text-white/40", allPass && "text-emerald-400")}>
+              {passing} of {tests.length} pass
             </span>
           </div>
           <div>
@@ -188,7 +250,7 @@ export function LabEditor() {
               className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full border whitespace-nowrap border-white/15 px-3 py-1 font-sans text-xs text-white/80 transition-colors hover:border-brand/60 hover:text-white"
             >
               <SparklesIcon className="size-3 text-brand-soft" />
-              {isFixed ? "Undo fix" : "Try the fix"}
+              {isBuggy ? "Show me the fix" : "Reset"}
             </button>
             <button
               type="button"
@@ -203,20 +265,30 @@ export function LabEditor() {
 
           <pre className="flex-1 overflow-x-auto py-3 font-mono text-[12.5px] leading-6">
             {lines.map((line, i) => {
-              const changed = i === 6 || i === 7;
+              const editable = i >= EDIT_START && i < EDIT_START + body.length;
               return (
                 <div
                   key={i}
                   className={cn(
                     "flex pr-4",
-                    changed && !isFixed && "bg-rose-500/10",
-                    changed && isFixed && "bg-emerald-500/10",
+                    editable && (liveFixed ? "bg-emerald-500/10" : "bg-rose-500/10"),
                   )}
                 >
                   <span className="w-12 shrink-0 pr-4 text-right text-white/25 select-none">{i + 1}</span>
-                  <span className="text-white/80">
-                    <Highlight line={line} />
-                  </span>
+                  {editable ? (
+                    <input
+                      value={line}
+                      onChange={(e) => edit(i - EDIT_START, e.target.value)}
+                      spellCheck={false}
+                      autoComplete="off"
+                      aria-label={`Edit line ${i + 1}`}
+                      className="min-w-0 flex-1 rounded-sm bg-transparent text-[#82aaff] caret-brand-soft outline-none focus-visible:ring-1 focus-visible:ring-brand/60"
+                    />
+                  ) : (
+                    <span className="text-white/80">
+                      <Highlight line={line} />
+                    </span>
+                  )}
                 </div>
               );
             })}
@@ -229,11 +301,17 @@ export function LabEditor() {
               Terminal
               {!ran ? (
                 <span className="text-white/35">
-                  Make it happen on purpose, fix it, then run the tests.
+                  Lines 7 and 8 are editable. Fix them, then run the tests.
                 </span>
               ) : null}
             </div>
-            {ran ? (
+            {ran && "error" in ran ? (
+              <p className="mt-2 text-rose-300">
+                Line {ran.error}: this demo only understands <span className="text-white/80">setQty(...)</span>{" "}
+                calls. Try <span className="text-white/80">{"setQty((q) => q + 1);"}</span>
+              </p>
+            ) : null}
+            {results ? (
               <ul className="mt-2 space-y-1">
                 {results.map((r, i) => (
                   <li
@@ -249,9 +327,11 @@ export function LabEditor() {
                     <span className={r.pass ? "text-white/70" : "text-rose-300"}>{r.name}</span>
                   </li>
                 ))}
-                <li className={cn("pt-1", passing === 3 ? "text-emerald-400" : "text-white/50")}>
-                  {passing}/3 passing
-                  {passing === 3 ? " · ready to submit" : " · React batched both updates from the same qty"}
+                <li className={cn("pt-1", allPass ? "text-emerald-400" : "text-white/50")}>
+                  {passing}/{tests.length} passing
+                  {allPass
+                    ? " · ready to submit"
+                    : " · React batched both updates, and both read the same qty"}
                 </li>
               </ul>
             ) : null}

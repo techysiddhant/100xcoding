@@ -5,7 +5,7 @@ import { baseOpenGraph, site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description: "The rules for using 100xcoding, its waitlist and the private beta.",
+  description: "The rules for using 100xcoding and its beta.",
   alternates: { canonical: "/terms" },
   openGraph: { ...baseOpenGraph, title: "Terms of Service · 100xcoding", url: "/terms" },
 };
@@ -19,7 +19,7 @@ export default function TermsPage() {
       intro={
         <p>
           These terms are an agreement between you and 100xcoding (&ldquo;we&rdquo;, &ldquo;us&rdquo;) for
-          using {site.url.replace(/^https?:\/\//, "")}, the waitlist, and the labs (together, &ldquo;the
+          using {site.url.replace(/^https?:\/\//, "")}, your account, and the labs (together, &ldquo;the
           service&rdquo;). By using the service, you agree to them. If you don&rsquo;t agree, please
           don&rsquo;t use it.
         </p>
@@ -28,21 +28,22 @@ export default function TermsPage() {
       <h2>1. Who can use 100xcoding</h2>
       <p>
         You must be at least 18, or have permission from a parent or guardian, and able to agree to these
-        terms. During the private beta, accounts are by invitation only, using the email address the invite
-        was sent to.
+        terms. During the beta, we let people in a few at a time: after you sign up and verify your email,
+        your account may wait for our approval before you can use the labs. We email you when it&rsquo;s
+        approved.
       </p>
 
       <h2>2. Your account</h2>
       <ul>
         <li>Give us accurate information, and keep your email address up to date.</li>
         <li>Keep your password safe. You&rsquo;re responsible for what happens under your account.</li>
-        <li>One account per person. Don&rsquo;t share, sell or transfer your account or invite.</li>
+        <li>One account per person. Don&rsquo;t share, sell or transfer your account.</li>
         <li>Tell us at {mail} straight away if you think someone else has used your account.</li>
       </ul>
 
-      <h2>3. The private beta</h2>
+      <h2>3. The beta</h2>
       <p>
-        The service is in an early, private beta. It is free during the beta. Features may change, break or
+        The service is in an early beta. It is free during the beta. Features may change, break or
         be removed, and labs open one at a time. We may reset beta data, such as progress, if we have to. If
         we introduce paid plans later, we&rsquo;ll tell you first, and nothing will be charged without your
         clear agreement.
@@ -53,14 +54,14 @@ export default function TermsPage() {
       <ul>
         <li>Break the law, or help anyone else do so.</li>
         <li>
-          Try to get around security, rate limits, invites or grading, or access accounts or data that
+          Try to get around security, rate limits, account approval or grading, or access accounts or data that
           aren&rsquo;t yours.
         </li>
         <li>
           Use the code-running sandboxes for anything other than the labs, such as mining, attacking other
           systems, or sending spam.
         </li>
-        <li>Overload, scrape or disrupt the service, or use bots to create accounts or join the waitlist.</li>
+        <li>Overload, scrape or disrupt the service, or use bots to create accounts.</li>
         <li>
           Copy, publish or sell our labs, test cases or official solutions, or share answers in a way that
           spoils the labs for others.

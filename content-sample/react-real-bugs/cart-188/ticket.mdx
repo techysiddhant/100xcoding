@@ -1,0 +1,16 @@
+**Imran, support · 2:05 pm**
+
+> Three customers today: they tap **Remove** on an item and it stays in the cart. Then they tap **+1** somewhere else and suddenly *both* changes show up at once. One of them paid for atta they had removed.
+
+```text
+14:01:10  remove  atta-5kg     screen: atta still shown
+14:01:18  +1      chai-250     screen: atta gone, chai 2 → 3
+```
+
+## Your task
+
+1. Reproduce it in the preview: tap **Remove** on the atta. Nothing happens. Then tap **+1** on the chai.
+2. Fix `Cart.js` so every tap shows up straight away, and the total is always right.
+3. Press **Run** to check your fix as often as you like, then **Submit** to grade it.
+
+`initialItems` comes from the server; the cart shouldn't change it.

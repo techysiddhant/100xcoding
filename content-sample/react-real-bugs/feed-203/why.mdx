@@ -1,0 +1,15 @@
+## Why it broke
+
+The effect adds a `login` listener every time it runs: on mount, and again whenever `user.id` changes. Nothing ever removes the old one, so after one account switch there are **two** listeners, and each login fires both.
+
+```js
+useEffect(() => {
+  function onLogin(event) { /* … */ }
+  bus.addEventListener("login", onLogin);
+  return () => bus.removeEventListener("login", onLogin);
+}, [bus, user.id]);
+```
+
+The function an effect returns is its **cleanup**. React runs it before the effect runs again, and when the component unmounts, so there's only ever one listener. It's also why React's Strict Mode runs effects twice in development: to make a missing cleanup show up early.
+
+**Remember:** anything an effect subscribes to, it unsubscribes from in its cleanup.

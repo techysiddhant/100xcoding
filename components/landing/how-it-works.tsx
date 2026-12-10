@@ -1,15 +1,15 @@
 const steps = [
   { title: "Read the ticket", body: "A complaint, a few logs, and the code that broke." },
   { title: "Reproduce it", body: "Make the bug happen on purpose in the editor." },
-  { title: "Fix it", body: "Change the code. Run the example tests freely." },
-  { title: "Submit once", body: "Hidden tests run in a fresh sandbox and score it." },
+  { title: "Fix and run", body: "Change the code. Run it against the checks as often as you like." },
+  { title: "Submit", body: "Hidden tests grade it in a fresh sandbox. The next chapter unlocks." },
 ];
 
 export function HowItWorks() {
   return (
     <section id="how" className="mx-auto w-full max-w-6xl scroll-mt-20 px-6 py-28">
       <div className="reveal max-w-2xl">
-        <p className="text-sm font-medium text-brand-soft">How a case works</p>
+        <p className="text-sm font-medium text-brand-soft">How a chapter works</p>
         <h2 className="text-gradient mt-3 text-4xl font-semibold tracking-[-0.04em] text-balance sm:text-5xl">
           Four steps. One real fix.
         </h2>

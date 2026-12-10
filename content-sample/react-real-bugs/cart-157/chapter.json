@@ -1,0 +1,14 @@
+{
+  "slug": "cart-157",
+  "ticket": "CART-157",
+  "title": "A note jumps to the wrong item",
+  "order": 2,
+  "summary": "Write a note on one item, remove that item, and its note shows up on the next one.",
+  "topics": ["lists", "keys"],
+  "editableFiles": ["/CartNotes.js"],
+  "tasks": [
+    { "id": "task-1", "title": "Every item in the cart is shown" },
+    { "id": "task-2", "title": "A note stays with its item after a remove" },
+    { "id": "task-3", "title": "Remove takes out the right item" }
+  ]
+}

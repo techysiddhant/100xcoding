@@ -1,0 +1,24 @@
+## Why it broke
+
+Both handlers **changed the state array in place**, then handed React the same array back:
+
+```js
+items.splice(index, 1);   // mutates the array React is holding
+setItems(items);          // same array → React sees no change and skips the render
+```
+
+React compares the new state with the old one using `Object.is`. Same array, same object, so as far as React knows nothing changed. The next unrelated update re-renders with the already-mutated data, which is why both changes "appeared at once". `item.qty += 1` had the same problem, and it also changed `initialItems`, the data that came from the server.
+
+Make a **new** array (and a new object for the item that changed) instead:
+
+```js
+function remove(id) {
+  setItems((items) => items.filter((i) => i.id !== id));
+}
+
+function addOne(id) {
+  setItems((items) => items.map((i) => (i.id === id ? { ...i, qty: i.qty + 1 } : i)));
+}
+```
+
+**Remember:** never change state in place. Build the next value with `filter`, `map` and spread, and pass that to the setter.

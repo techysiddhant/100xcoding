@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Launch labs live in a private repo.
+      # Only the public sample lab may be in this repo: fail if any other lab content is tracked.
+      - name: No private lab content
+        run: |
+          leaked=$(git ls-files | grep -E '^(content|tests-private|\.content)/|\.hidden\.test\.js$' | grep -v '^content-sample/' || true)
+          if [ -n "$leaked" ]; then
+            echo "Private lab content is tracked in this repo:"; echo "$leaked"; exit 1
+          fi
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      # The sample lab (content-sample/): valid, its starters fail and its solutions pass.
+      - run: pnpm content:check
+      - run: pnpm content:test

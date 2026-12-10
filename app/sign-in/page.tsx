@@ -15,13 +15,9 @@ export default function SignInPage() {
         </Link>
         <h1 className="mt-8 text-2xl font-semibold tracking-tight">Sign in</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Got an invite?{" "}
+          New to 100xcoding?{" "}
           <Link href="/sign-up" className="text-brand-soft underline-offset-4 hover:underline">
             Create your account
-          </Link>
-          . No invite yet?{" "}
-          <Link href="/#waitlist" className="text-brand-soft underline-offset-4 hover:underline">
-            Join the waitlist
           </Link>
         </p>
         <div className="mt-8">

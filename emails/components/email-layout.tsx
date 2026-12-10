@@ -44,7 +44,7 @@ export function EmailLayout({ preview, children }: { preview: string; children: 
         <Section style={{ maxWidth: "480px", margin: "0 auto" }}>
           <Hr style={{ borderColor: "transparent", margin: "8px 0" }} />
           <Text style={{ margin: 0, textAlign: "center", fontSize: "12px", color: colors.faint }}>
-            100xcoding · Hands-on labs to become a better developer
+            100xcoding · Practise the real work. Become a better developer.
           </Text>
         </Section>
       </Body>

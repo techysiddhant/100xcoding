@@ -48,3 +48,13 @@ next-env.d.ts
 
 # React Email preview build
 /.react-email/
+
+# Lab content: lives in the private content repo, never in this one (plans/08-private-content-repo.md).
+# Point CONTENT_DIR at a checkout of it; production pulls it into .content/ at build time.
+/content/
+/tests-private/
+/.content/
+/.content-tmp-*/
+*.hidden.test.js
+# …except the public sample lab's (content-sample/): it's demo and marketing material.
+!/content-sample/**/*.hidden.test.js

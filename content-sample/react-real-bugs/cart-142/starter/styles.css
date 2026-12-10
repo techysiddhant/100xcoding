@@ -1,0 +1,7 @@
+body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #fafaf9; color: #1c1917; }
+h1 { font-size: 18px; margin: 0 0 16px; }
+.product { background: #fff; border: 1px solid #e7e5e4; border-radius: 12px; padding: 16px; max-width: 280px; }
+.product h2 { font-size: 16px; margin: 0; }
+.price { color: #57534e; margin: 4px 0 12px; }
+button { background: #1c1917; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+.qty { margin: 12px 0 0; font-weight: 600; }

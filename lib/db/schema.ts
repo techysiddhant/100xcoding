@@ -1,4 +1,5 @@
-import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 /* ---------- Better Auth tables (core + admin plugin fields) ---------- */
 
@@ -13,6 +14,14 @@ export const user = pgTable("user", {
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
+  // Beta access (see lib/approval.ts): `pending` until approved automatically at email
+  // verification (under the private auto-approve limit) or by an admin on /admin/users.
+  access: text("access", { enum: ["pending", "approved"] }).notNull().default("pending"),
+  approvedAt: timestamp("approved_at"),
+  /** The approving admin's user id, or "auto" when approved under the limit. */
+  approvedBy: text("approved_by"),
+  /** When the "You're in" email went out after an admin approved them. Null = not sent (or it failed). */
+  approvalEmailedAt: timestamp("approval_emailed_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at")
     .notNull()
@@ -73,31 +82,57 @@ export const verification = pgTable("verification", {
 
 /* ---------- App tables ---------- */
 
-/** Emails allowed to create an account during the beta (max 50). */
-export const betaAllowlist = pgTable("beta_allowlist", {
-  email: text("email").primaryKey(),
-  note: text("note"),
-  invitedAt: timestamp("invited_at")
-    .notNull()
-    .defaultNow()
-    .$defaultFn(() => new Date()),
-});
+/** One task's result in a graded Submit. */
+export type TaskResult = { id: string; title: string; passed: boolean; message: string | null };
 
-/** People who joined the waitlist from the coming-soon page. */
-export const waitlist = pgTable("waitlist", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  email: text("email").notNull().unique(),
-  source: text("source"),
-  // Set from the app in UTC like every other timestamp. The DB default would use the
-  // server's time zone, which is wrong on a local Postgres that isn't set to UTC.
-  createdAt: timestamp("created_at")
+/**
+ * Graded attempts: one row per Submit, for (user, lab, chapter). How many a learner may make
+ * comes from `app_settings` (submit_attempts_per_chapter); rows in `error` (our failure)
+ * don't count. The partial unique index allows one `running` row per chapter at a time.
+ */
+export const submissions = pgTable(
+  "submissions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    labSlug: text("lab_slug").notNull(),
+    chapterSlug: text("chapter_slug").notNull(),
+    /** running → done (scored) or error (our side failed; the attempt isn't used). */
+    status: text("status", { enum: ["running", "done", "error"] }).notNull(),
+    passed: integer("passed"),
+    total: integer("total"),
+    taskResults: jsonb("task_results").$type<TaskResult[]>(),
+    /** The submitted editable files, path → code. Kept for review and re-runs. */
+    files: jsonb("files").$type<Record<string, string>>().notNull(),
+    errorMessage: text("error_message"),
+    durationMs: integer("duration_ms"),
+    createdAt: timestamp("created_at")
+      .notNull()
+      .defaultNow()
+      .$defaultFn(() => new Date()),
+    finishedAt: timestamp("finished_at"),
+  },
+  (t) => [
+    index("submissions_user_lab").on(t.userId, t.labSlug),
+    uniqueIndex("submissions_one_running")
+      .on(t.userId, t.labSlug, t.chapterSlug)
+      .where(sql`${t.status} = 'running'`),
+  ],
+);
+
+/**
+ * Settings an admin can change on /admin without a deploy. One row per key; read on every
+ * request that needs it. Known keys and their defaults live in lib/settings.ts.
+ */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at")
     .notNull()
     .defaultNow()
     .$defaultFn(() => new Date()),
-  /** Set when the person clicks the link in the confirmation email. Null = unconfirmed. */
-  confirmedAt: timestamp("confirmed_at"),
-  /** SHA-256 of the one-time confirmation token. The raw token only exists in the email. */
-  confirmTokenHash: text("confirm_token_hash").unique(),
-  confirmSentAt: timestamp("confirm_sent_at"),
-  confirmExpiresAt: timestamp("confirm_expires_at"),
+  /** The admin who last changed it (user id), or null if set by a migration. */
+  updatedBy: text("updated_by"),
 });

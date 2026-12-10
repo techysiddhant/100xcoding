@@ -47,7 +47,7 @@ export function Features() {
   return (
     <section className="mx-auto w-full max-w-6xl px-6 py-28">
       <div className="reveal mx-auto max-w-2xl text-center">
-        <p className="text-sm font-medium text-brand-soft">Why it works</p>
+        <p className="text-sm font-medium text-brand-soft">Why Labs works</p>
         <h2 className="text-gradient mt-3 text-4xl font-semibold tracking-[-0.04em] text-balance sm:text-5xl">
           Built like a job, not a quiz.
         </h2>
@@ -64,7 +64,7 @@ export function Features() {
             {[
               { id: "CART-142", t: "“Add 2” only adds one item", r: "-rotate-2", x: "left-7", c: "bg-[#1d1b26]" },
               { id: "FEED-203", t: "Welcome toast shows twice", r: "rotate-1", x: "left-[18%] sm:left-[35%]", c: "bg-[#211e2c]" },
-              { id: "SRCH-118", t: "Results for an older query", r: "-rotate-1", x: "left-[36%] sm:left-[62%]", c: "bg-[#262233]" },
+              { id: "SEARCH-311", t: "Results for an old query", r: "-rotate-1", x: "left-[36%] sm:left-[62%]", c: "bg-[#262233]" },
             ].map((k) => (
               <div
                 key={k.id}
@@ -84,8 +84,8 @@ export function Features() {
         {/* one attempt */}
         <SpotlightCard className="reveal lg:col-span-2">
           <CardText
-            title="One graded attempt"
-            body="Practise as much as you like. When you submit, it counts, just like a real review."
+            title="Run free. Submits count."
+            body="Run your code as often as you like. Graded submits are limited, so each one counts, like a real review."
           />
           <div className="flex items-center justify-center pb-8">
             <div className="relative grid size-32 place-items-center">
@@ -104,8 +104,8 @@ export function Features() {
                 />
               </svg>
               <div className="text-center">
-                <p className="text-3xl font-semibold">1/1</p>
-                <p className="text-[11px] text-muted-foreground">attempt</p>
+                <p className="text-3xl font-semibold">∞</p>
+                <p className="text-[11px] text-muted-foreground">free runs</p>
               </div>
             </div>
           </div>
@@ -135,7 +135,7 @@ export function Features() {
         <SpotlightCard className="reveal lg:col-span-2">
           <CardText
             title="Learn the why"
-            body="Every case ends with the idea behind it, so you can explain the fix out loud."
+            body="Every chapter ends with the idea behind it, so you can explain the fix out loud."
           />
           <div className="space-y-2 px-7 pb-7 text-[13px]">
             <div className="flex items-start gap-2">
@@ -155,7 +155,7 @@ export function Features() {
         <SpotlightCard className="reveal lg:col-span-2">
           <CardText
             title="Zero setup"
-            body="Editor, preview and tests in one browser tab. Open a case and start fixing."
+            body="Editor, preview and tests in one browser tab. Open a chapter and start fixing."
           />
           <div className="mx-7 mb-7 overflow-hidden rounded-xl border border-white/10 bg-black/30">
             <div className="flex gap-1.5 border-b border-white/10 px-3 py-2">
@@ -165,7 +165,7 @@ export function Features() {
             </div>
             <div className="space-y-1.5 p-3 font-mono text-[11px] text-white/50">
               <p>
-                <span className="text-brand-soft">$</span> open case 01
+                <span className="text-brand-soft">$</span> open chapter 1
               </p>
               <p className="text-emerald-400">✓ editor ready, tests loaded</p>
             </div>

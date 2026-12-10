@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Geist_Mono, Manrope } from "next/font/google";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
+import { DevAgentation } from "@/components/dev/agentation";
 import { Toaster } from "@/components/ui/sonner";
 import { baseOpenGraph, site } from "@/lib/site";
 import "./globals.css";
@@ -61,6 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <Toaster theme="dark" position="bottom-center" />
         <GoogleAnalytics />
+        <DevAgentation />
       </body>
     </html>
   );

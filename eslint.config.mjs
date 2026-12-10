@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Learner code for the labs: starters are buggy on purpose and run in Sandpack/Vitest,
+    // not in the app. `pnpm content:check` and `pnpm content:test` cover them instead.
+    "content/**",
+    "content-sample/**",
+    ".content/**",
   ]),
 ]);
 

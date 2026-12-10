@@ -1,0 +1,18 @@
+**Neha, design · 10:40 am**
+
+> Switch account once, then sign in again: the "Welcome back" toast appears **twice**. Switch again and it's three times. It looks broken, and the toasts stack over the order button.
+
+```text
+10:39:12  switch-account  asha → ravi
+10:39:20  login ravi      toasts: 2
+10:39:41  switch-account  ravi → asha
+10:39:47  login asha      toasts: 3
+```
+
+## Your task
+
+1. Reproduce it in the preview: press **Sign in**. The preview runs in React's Strict Mode, which mounts components twice in development, so you'll likely see two toasts already. Press **Switch account**, then **Sign in** again, and the count keeps climbing.
+2. Fix `WelcomeToast.js` so each sign-in shows exactly one toast, however many times the account changes.
+3. Press **Run** to check your fix as often as you like, then **Submit** to grade it.
+
+The `bus` is an event bus shared by the whole app; keep listening to its `login` event.

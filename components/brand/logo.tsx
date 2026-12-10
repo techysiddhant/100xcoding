@@ -41,12 +41,12 @@ export function Logo({
 }) {
   return (
     <span
-      className={cn("inline-flex items-center gap-2 text-white", className)}
+      className={cn("inline-flex items-center gap-2.5 text-white", className)}
       style={{ ["--brand-ink" as string]: "white", ["--brand-accent" as string]: "var(--color-brand)" }}
     >
-      <MarkBraces className={cn("size-7 text-zinc-800", markClassName)} />
+      <MarkBraces className={cn("size-9 text-zinc-800", markClassName)} />
       {showWordmark ? (
-        <span className="text-[1.05em] font-bold tracking-[-0.04em]">
+        <span className="text-[1.3em] font-bold tracking-[-0.04em]">
           100<span className="text-brand">x</span>
           <span className="font-medium text-white/60">coding</span>
         </span>

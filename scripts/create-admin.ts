@@ -40,11 +40,6 @@ async function main() {
   const { auth } = await import("../lib/auth");
   const lower = email.toLowerCase();
 
-  await db
-    .insert(schema.betaAllowlist)
-    .values({ email: lower, note: "admin" })
-    .onConflictDoNothing();
-
   const existing = await db.select().from(schema.user).where(eq(schema.user.email, lower));
   if (existing.length === 0) {
     const password = await askHidden("Password (min 8 characters): ");
@@ -57,12 +52,12 @@ async function main() {
     await auth.api.createUser({
       body: { email: lower, name, password, role: "admin", data: { emailVerified: true } },
     });
-  } else {
-    await db
-      .update(schema.user)
-      .set({ role: "admin", emailVerified: true })
-      .where(eq(schema.user.email, lower));
   }
+  // Admins always have access; mark it too, so the account reads as approved everywhere.
+  await db
+    .update(schema.user)
+    .set({ role: "admin", emailVerified: true, access: "approved", approvedAt: new Date(), approvedBy: "auto" })
+    .where(eq(schema.user.email, lower));
 
   console.log(`Admin ready: ${lower}`);
   process.exit(0);

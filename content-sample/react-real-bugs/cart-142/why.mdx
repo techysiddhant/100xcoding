@@ -1,0 +1,12 @@
+## Why it broke
+
+Each render has its own `qty`. Inside `addTwo`, both calls read the **same** value from that render, so `setQty(qty + 1)` twice asks React for "0 + 1" twice. React batches the updates, and the second one simply repeats the first.
+
+```js
+setQty((q) => q + 1);
+setQty((q) => q + 1);
+```
+
+An **updater function** receives the latest pending value instead of the one from the render, so the two calls chain: 0 → 1 → 2. `setQty(qty + 2)` also works here, but updaters are the habit to build: they stay correct when updates come from several places.
+
+**Remember:** if the next state depends on the previous one, pass a function.

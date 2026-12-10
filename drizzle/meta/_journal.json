@@ -15,6 +15,34 @@
       "when": 1796443629631,
       "tag": "0001_friendly_inertia",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796546885944,
+      "tag": "0002_wet_zarek",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796582027729,
+      "tag": "0003_labs_chapters",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796671935790,
+      "tag": "0004_beta_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796672664693,
+      "tag": "0005_drop_waitlist",
+      "breakpoints": true
     }
   ]
 }

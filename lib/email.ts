@@ -25,6 +25,11 @@ export async function sendEmail({ to, subject, react }: Email) {
     return;
   }
 
-  const { error } = await resend.emails.send({ from: env.EMAIL_FROM, to, subject, html, text });
-  if (error) throw new Error(`Resend failed: ${error.name}: ${error.message}`);
+  const { data, error } = await resend.emails.send({ from: env.EMAIL_FROM, to, subject, html, text });
+  if (error) {
+    console.error(`[email] Resend refused "${subject}": ${error.name}: ${error.message}`);
+    throw new Error(`Resend failed: ${error.name}: ${error.message}`);
+  }
+  // The Resend id lets you look the message up in Resend's dashboard (Emails) to see if it was delivered.
+  console.info(`[email] sent "${subject}" (Resend id ${data?.id})`);
 }

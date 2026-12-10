@@ -1,0 +1,16 @@
+**Priya, QA · 3:15 pm**
+
+> Add two items, write "gift wrap" in the note for the first one, then remove it. The "gift wrap" note is now on the *second* item, which never had a note. A customer got a gift-wrapped pack of biscuits.
+
+```text
+15:14:02  note item#chai      "gift wrap"
+15:14:09  remove item#chai    → note now shown on item#biscuits
+```
+
+## Your task
+
+1. Reproduce it in the preview: type a note on the first item, then press **Remove** on it.
+2. Fix `CartNotes.js` so each note stays with its own item.
+3. Press **Run** to check your fix as often as you like, then **Submit** to grade it.
+
+Keep the inputs uncontrolled (`defaultValue`); the notes are saved elsewhere when the order is placed.

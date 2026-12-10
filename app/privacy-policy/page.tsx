@@ -26,13 +26,6 @@ export default function PrivacyPolicyPage() {
       }
     >
       <h2>1. What we collect</h2>
-      <h3>When you join the waitlist</h3>
-      <ul>
-        <li>Your <strong>email address</strong>.</li>
-        <li>Which form you used (for example, the top or bottom of the page).</li>
-        <li>When you joined and when you confirmed your email.</li>
-      </ul>
-
       <h3>When you create an account</h3>
       <ul>
         <li>Your <strong>name</strong> and <strong>email address</strong>.</li>
@@ -41,6 +34,7 @@ export default function PrivacyPolicyPage() {
           recover it.
         </li>
         <li>Whether you have verified your email.</li>
+        <li>Whether your account is approved for the beta, and when.</li>
         <li>
           For each signed-in session: your <strong>IP address</strong> and <strong>browser type</strong>
           (user agent), so we can keep accounts secure and spot misuse.
@@ -49,17 +43,19 @@ export default function PrivacyPolicyPage() {
 
       <h3>When you use the labs</h3>
       <p>
-        As the labs open, we&rsquo;ll store the code you write and submit, and your results, so you can see
-        your progress. We&rsquo;ll update this policy before we start collecting anything new.
+        We store the code you submit for grading and your results, so you can see your progress and look back
+        at what you submitted. Code you only run in the browser stays in your browser. We&rsquo;ll update this
+        policy before we start collecting anything new.
       </p>
 
       <h3>Analytics</h3>
       <p>
         We use Google Analytics to count visits and see which pages are useful. It records the pages you
-        view, roughly where you are (country or city), your device and browser, and how you reached us. It
+        view, roughly where you are (country or city), your device and browser, how you reached us, and how
+        the interactive demos are used (for example, whether a demo&rsquo;s tests passed). It
         uses cookies to tell visits apart (see section 3). Google Analytics doesn&rsquo;t store your IP
         address, and we don&rsquo;t send it your name, email or account details. We keep it off the
-        waitlist confirmation and admin pages.
+        admin pages and the page shown while an account waits for approval.
       </p>
 
       <h3>Error reports</h3>
@@ -77,14 +73,14 @@ export default function PrivacyPolicyPage() {
 
       <h2>2. Why we use it</h2>
       <ul>
-        <li>To run the waitlist and send you a confirmation email and, later, your beta invite.</li>
         <li>To create and secure your account, verify your email and keep you signed in.</li>
+        <li>To decide when your account gets access to the beta, and to email you when it does.</li>
         <li>To prevent abuse, such as spam sign-ups, by limiting how often a form can be used.</li>
         <li>To answer you when you contact us.</li>
         <li>To meet our legal obligations.</li>
       </ul>
       <p>
-        We only send emails you&rsquo;d expect: confirmations, verification links, your invite, and important
+        We only send emails you&rsquo;d expect: verification links, the email saying your account is approved, and important
         notices about your account or these policies. We don&rsquo;t send marketing emails without asking
         first.
       </p>
@@ -145,10 +141,6 @@ export default function PrivacyPolicyPage() {
       <h2>5. How long we keep it</h2>
       <ul>
         <li>
-          <strong>Waitlist:</strong> until the beta opens to you and you create an account, or until you ask
-          us to remove you.
-        </li>
-        <li>
           <strong>Unverified accounts:</strong> may be deleted once the verification link expires (after 2
           hours).
         </li>
@@ -169,7 +161,7 @@ export default function PrivacyPolicyPage() {
       <ul>
         <li>Tell you what personal data we hold about you and give you a copy.</li>
         <li>Correct anything that&rsquo;s wrong.</li>
-        <li>Delete your data, or remove you from the waitlist.</li>
+        <li>Delete your data and your account.</li>
         <li>Stop sending you emails (except essential account messages while your account is open).</li>
       </ul>
       <p>
