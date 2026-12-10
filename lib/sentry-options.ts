@@ -44,6 +44,7 @@ export const sentryOptions = {
   // Don't send IP addresses or user details (matches our privacy policy).
   dataCollection: { userInfo: false },
   beforeSend: <T>(event: T) => scrubTokens(event),
-  beforeSendTransaction: <T>(event: T) => scrubTokens(event),
+  // Traces are sent span by span (Sentry's default), so `beforeSendTransaction` never runs.
+  beforeSendSpan: <T>(span: T) => scrubTokens(span),
   beforeBreadcrumb: <T>(breadcrumb: T) => scrubTokens(breadcrumb),
 };
