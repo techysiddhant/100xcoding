@@ -14,7 +14,7 @@ export default function SignUpPage() {
         </Link>
         <h1 className="mt-8 text-2xl font-semibold tracking-tight">Create your account</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          The beta is invite-only. Use the email your invite was sent to.
+          Join the 100xcoding beta. We&rsquo;ll email you a link to confirm your address.
         </p>
         <div className="mt-8">
           <SignUpForm />

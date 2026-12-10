@@ -11,21 +11,21 @@ function siteUrl() {
 export const site = {
   name: "100xcoding",
   url: siteUrl(),
-  title: "100xcoding: hands-on labs to become a better developer",
-  tagline: "Become a better developer, one lab at a time.",
+  title: "100xcoding: practise real work, become a better developer",
+  tagline: "Become a better developer.",
   description:
-    "Hands-on coding labs built from real production bugs. Read the ticket, fix the code in your browser, and submit once to hidden tests. Starting with React Interview Labs. Private beta opening soon.",
-  shortDescription: "Hands-on labs built from real production bugs. Starting with React Interview Labs.",
+    "A practice platform for developers. Practise the work developers actually do: fix real production bugs in your browser, graded by hidden tests. Starting with Labs for React, now in beta.",
+  shortDescription: "Practise the real work developers do. Starting with Labs: real React bugs, graded by hidden tests.",
   keywords: [
-    "coding labs",
-    "hands-on coding practice",
-    "React interview questions",
-    "React interview preparation",
-    "React bugs",
-    "debugging practice",
-    "frontend interview practice",
-    "JavaScript practice",
     "become a better developer",
+    "developer practice platform",
+    "real-world coding practice",
+    "debugging practice",
+    "React debugging practice",
+    "React bugs",
+    "React interview preparation",
+    "coding labs",
+    "frontend practice",
     "real-world coding challenges",
   ],
   locale: "en_US",
@@ -38,7 +38,7 @@ export const site = {
   /** Where people reach us about privacy, terms and account questions. Must be a monitored inbox. */
   contactEmail: "hello@100xcoding.com",
   /** Date the current Terms and Privacy Policy took effect. Update when you change them. */
-  legalUpdated: "6 December 2026",
+  legalUpdated: "8 December 2026",
 } as const;
 
 /** Absolute URL for a path on this site. */
@@ -54,3 +54,11 @@ export const baseOpenGraph = {
   title: site.title,
   description: site.shortDescription,
 } as const;
+
+/**
+ * Where "Send feedback" goes: NEXT_PUBLIC_FEEDBACK_URL (a form) if set, else an email to us.
+ * Public on purpose: it's a link in the page.
+ */
+export const feedbackUrl =
+  process.env.NEXT_PUBLIC_FEEDBACK_URL ||
+  `mailto:${site.contactEmail}?subject=${encodeURIComponent("100xcoding beta feedback")}`;

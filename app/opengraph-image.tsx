@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { BracesMark } from "@/components/brand/og-mark";
 import { site } from "@/lib/site";
 
-export const alt = `${site.name}: ${site.tagline} Hands-on labs built from real bugs, starting with React Interview Labs.`;
+export const alt = `${site.name}: ${site.tagline} Practise the real work. Starting with Labs: real React bugs, graded by hidden tests.`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -48,18 +48,18 @@ export default function OpengraphImage() {
               fontSize: 24,
             }}
           >
-            Private beta · Join the waitlist
+            Now in beta
           </div>
         </div>
 
         {/* middle: headline */}
         <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
           <div style={{ display: "flex", flexDirection: "column", fontSize: 78, fontWeight: 700, lineHeight: 1.05, letterSpacing: -3 }}>
-            <span>Become a better developer,</span>
-            <span style={{ color: site.brandColor }}>one lab at a time.</span>
+            <span>Become a better developer.</span>
+            <span style={{ color: site.brandColor }}>Practise the real work.</span>
           </div>
           <div style={{ display: "flex", fontSize: 29, color: "rgba(255,255,255,0.7)" }}>
-            Labs built from real production bugs. First up: React Interview Labs.
+            Starting with Labs: real React bugs, graded by hidden tests.
           </div>
         </div>
 

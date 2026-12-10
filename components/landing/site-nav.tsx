@@ -1,16 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ArrowRightIcon, MenuIcon, XIcon } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { siteLinks } from "@/components/landing/site-links";
 import { cn } from "@/lib/utils";
 
-const links = [
-  { href: "#labs", label: "Labs" },
-  { href: "#how", label: "How it works" },
-  { href: "#react", label: "React lab" },
-  { href: "#faq", label: "FAQ" },
-];
 
 /** Full-width bar: transparent over the hero, solid with a hairline once you scroll. */
 export function SiteNav() {
@@ -34,33 +30,39 @@ export function SiteNav() {
       )}
     >
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-8 px-6">
-        <a href="#" aria-label="100xcoding home" className="shrink-0">
+        <Link href="/" aria-label="100xcoding home" className="shrink-0">
           <Logo />
-        </a>
+        </Link>
 
         <nav className="hidden items-center gap-1 md:flex">
-          {links.map((l) => (
-            <a
+          {siteLinks.map((l) => (
+            <Link
               key={l.href}
               href={l.href}
               className="rounded-md px-3 py-1.5 text-sm text-white/65 transition-colors hover:bg-white/6 hover:text-white"
             >
               {l.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
           <span className="hidden items-center gap-1.5 text-xs text-white/50 lg:flex">
-            <span className="size-1.5 rounded-full bg-emerald-400" /> Beta opening soon
+            <span className="size-1.5 rounded-full bg-emerald-400" /> Now in beta
           </span>
-          <a
-            href="#waitlist"
-            className="group hidden items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-semibold text-zinc-950 transition-opacity hover:opacity-90 sm:ml-3 sm:flex"
+          <Link
+            href="/sign-in"
+            className="hidden rounded-lg px-3 py-2 text-sm font-medium text-white/80 transition-colors hover:bg-white/6 hover:text-white sm:ml-3 sm:block"
           >
-            Join the waitlist
+            Sign in
+          </Link>
+          <Link
+            href="/sign-up"
+            className="group hidden items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-semibold text-zinc-950 transition-opacity hover:opacity-90 sm:flex"
+          >
+            Sign up
             <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-          </a>
+          </Link>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -76,24 +78,33 @@ export function SiteNav() {
       {open ? (
         <div className="border-t border-white/10 px-6 pt-3 pb-6 md:hidden">
           <nav className="flex flex-col">
-            {links.map((l) => (
-              <a
+            {siteLinks.map((l) => (
+              <Link
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
                 className="border-b border-white/5 py-3 text-white/80"
               >
                 {l.label}
-              </a>
+              </Link>
             ))}
           </nav>
-          <a
-            href="#waitlist"
-            onClick={() => setOpen(false)}
-            className="mt-5 flex items-center justify-center gap-1.5 rounded-lg bg-white py-2.5 text-sm font-semibold text-zinc-950"
-          >
-            Join the waitlist <ArrowRightIcon className="size-3.5" />
-          </a>
+          <div className="mt-5 grid grid-cols-2 gap-2">
+            <Link
+              href="/sign-in"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-center rounded-lg border border-white/15 py-2.5 text-sm font-medium text-white"
+            >
+              Sign in
+            </Link>
+            <Link
+              href="/sign-up"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-center gap-1.5 rounded-lg bg-white py-2.5 text-sm font-semibold text-zinc-950"
+            >
+              Sign up <ArrowRightIcon className="size-3.5" />
+            </Link>
+          </div>
         </div>
       ) : null}
     </header>

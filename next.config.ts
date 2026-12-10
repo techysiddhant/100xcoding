@@ -7,12 +7,17 @@ import { withSentryConfig } from "@sentry/nextjs/config";
  * Add new top-level routes and files here, or they will redirect to the home page.
  */
 const currentTopLevel = [
+  "labs",
+  "learn",
+  "dashboard",
+  "v2",
   "sign-in",
   "terms",
   "privacy-policy",
   "sign-up",
   "admin",
-  "waitlist",
+  "waiting",
+  "waitlist", // app/waitlist: old waitlist links go to /sign-up without their query (tokens)
   "api",
   "robots.txt",
   "sitemap.xml",
@@ -34,13 +39,13 @@ const legacyRedirects = [
   { source: "/verification", destination: "/sign-in" },
   // Creator portal
   { source: "/portal/:path*", destination: "/admin" },
-  // Challenges, solutions, playgrounds, quizzes and resources became labs
-  { source: "/challenges/:path*", destination: "/#labs" },
-  { source: "/solutions/:path*", destination: "/#labs" },
-  { source: "/playground/:path*", destination: "/#labs" },
-  { source: "/solution-playground/:path*", destination: "/#labs" },
-  { source: "/quizzes/:path*", destination: "/#labs" },
-  { source: "/resources/:path*", destination: "/#labs" },
+  // Challenges, solutions, playgrounds, quizzes and resources became Labs
+  { source: "/challenges/:path*", destination: "/labs" },
+  { source: "/solutions/:path*", destination: "/labs" },
+  { source: "/playground/:path*", destination: "/labs" },
+  { source: "/solution-playground/:path*", destination: "/labs" },
+  { source: "/quizzes/:path*", destination: "/labs" },
+  { source: "/resources/:path*", destination: "/labs" },
   // Old images that other sites may still embed (social cards, logo, browser and iOS icons)
   { source: "/opengraph-image.png", destination: "/opengraph-image" },
   {
@@ -71,7 +76,13 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   async redirects() {
-    return [...legacyRedirects, legacyProfileRedirect];
+    return [
+      // The React track became the lab "react-real-bugs" (plans/06-labs-as-courses.md).
+      { source: "/learn/react", destination: "/learn/react-real-bugs", permanent: true },
+      { source: "/learn/react/:chapter", destination: "/learn/react-real-bugs/:chapter", permanent: true },
+      ...legacyRedirects,
+      legacyProfileRedirect,
+    ];
   },
   turbopack: {
     rules: {

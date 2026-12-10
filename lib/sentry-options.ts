@@ -7,8 +7,8 @@
  */
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
-// One-time links carry their secret in a `token` query parameter: the waitlist confirm page
-// and Better Auth's email verification link. Errors, traces and breadcrumbs record URLs.
+// One-time links carry their secret in a `token` query parameter (Better Auth's email
+// verification link). Errors, traces and breadcrumbs record URLs.
 const TOKEN_IN_URL = /(^|[?&#;])(token=)[^&#\s"'<>]+/gi;
 const FILTERED = "[Filtered]";
 

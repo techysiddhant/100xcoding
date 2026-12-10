@@ -6,6 +6,7 @@ import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { signIn } from "@/lib/auth-client";
 import { hasRole } from "@/lib/roles";
+import { safeNext } from "@/lib/safe-next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,11 +40,12 @@ export function SignInForm() {
         return;
       }
       const role = (data?.user as { role?: string | null } | undefined)?.role;
-      if (hasRole(role, "admin")) {
+      const next = params.get("next");
+      if (!next && hasRole(role, "admin")) {
         router.push("/admin");
       } else {
-        toast.success("You're signed in. The labs open soon; we'll email you.");
-        router.push("/");
+        toast.success("You're signed in.");
+        router.push(safeNext(next));
       }
       router.refresh();
     } catch {

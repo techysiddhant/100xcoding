@@ -1,0 +1,28 @@
+{
+  "slug": "feed-203",
+  "ticket": "FEED-203",
+  "title": "The welcome toast shows twice",
+  "order": 4,
+  "summary": "After switching accounts, every sign-in shows the welcome toast twice.",
+  "topics": [
+    "effects",
+    "cleanup"
+  ],
+  "editableFiles": [
+    "/WelcomeToast.js"
+  ],
+  "tasks": [
+    {
+      "id": "task-1",
+      "title": "One sign-in shows one welcome toast"
+    },
+    {
+      "id": "task-2",
+      "title": "Still one toast after switching accounts"
+    },
+    {
+      "id": "task-3",
+      "title": "Stops listening when it unmounts"
+    }
+  ]
+}

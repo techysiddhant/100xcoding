@@ -9,9 +9,9 @@ const gaId = process.env.NEXT_PUBLIC_GA_ID;
 // Production only, like Sentry: `pnpm dev` and local builds without the ID send nothing.
 const enabled = process.env.NODE_ENV === "production" && Boolean(gaId);
 
-// Pages GA must not track. The waitlist confirm link carries a one-time token in its URL,
-// and GA records full page URLs, so tracking it would send the token to Google.
-const excluded = ["/waitlist/confirm", "/admin"];
+// Pages GA must not track: admin pages, and the page shown while an account waits for
+// approval. GA records full page URLs, so add any page whose URL holds a secret here too.
+const excluded = ["/admin", "/waiting"];
 
 const isExcluded = (pathname: string) =>
   excluded.some((p) => pathname === p || pathname.startsWith(`${p}/`));

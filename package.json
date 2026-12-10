@@ -2,6 +2,9 @@
   "name": "100xcoding-labs",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22.15"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,12 +13,22 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:deploy": "node scripts/migrate.mjs",
     "db:studio": "drizzle-kit studio",
     "admin:create": "tsx --conditions=react-server scripts/create-admin.ts",
-    "email:dev": "email dev --dir emails --port 3001"
+    "email:dev": "email dev --dir emails --port 3001",
+    "content:pull": "node scripts/content-pull.mjs",
+    "content:verify": "node scripts/content-verify.mjs",
+    "content:check": "tsx scripts/check-content.ts",
+    "content:test": "tsx scripts/test-content.ts",
+    "runner:snapshot": "tsx scripts/runner-snapshot.ts",
+    "test": "vitest run --config vitest.config.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@codesandbox/sandpack-react": "2.20.0",
+    "@daytonaio/sdk": "0.238.0",
+    "@mdx-js/mdx": "3.1.1",
     "@next/third-parties": "16.5.0",
     "@react-email/components": "^1.0.12",
     "@sentry/nextjs": "^11.23.0",
@@ -39,19 +52,26 @@
   "devDependencies": {
     "@react-email/preview-server": "^5.2.10",
     "@tailwindcss/turbopack": "4.3.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
+    "agentation": "^3.1.2",
     "babel-plugin-react-compiler": "1.0.0",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "jsdom": "^31.0.1",
     "react-email": "^6.11.18",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "8.4.1",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@10.4.1",
   "pnpm": {
@@ -59,8 +79,5 @@
       "sharp",
       "unrs-resolver"
     ]
-  },
-  "engines": {
-    "node": ">=22.15"
   }
 }

@@ -19,15 +19,14 @@ export function SignUpForm() {
         <MailCheckIcon className="size-5 text-brand-soft" />
         <p className="mt-3 font-medium text-white">Verify your email</p>
         <p className="mt-1 leading-relaxed text-white/70">
-          If <span className="text-white">{state.email}</span> is invited, we&rsquo;ve sent it a
-          verification link. {state.message}
+          We&rsquo;ve sent an email to <span className="text-white">{state.email}</span>. {state.message}
         </p>
         <p className="mt-3 text-xs text-muted-foreground">
-          Nothing arrived? Check spam, or sign in later to get a fresh link. Not invited yet?{" "}
-          <Link href="/#waitlist" className="text-brand-soft underline-offset-4 hover:underline">
-            Join the waitlist
-          </Link>
-          .
+          Nothing arrived? Check spam, or{" "}
+          <Link href="/sign-in" className="text-brand-soft underline-offset-4 hover:underline">
+            sign in
+          </Link>{" "}
+          later to get a fresh link.
         </p>
       </div>
     );
@@ -40,7 +39,7 @@ export function SignUpForm() {
         <Input id="name" name="name" autoComplete="name" required maxLength={80} />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="email">Invited email</Label>
+        <Label htmlFor="email">Email</Label>
         <Input id="email" name="email" type="email" autoComplete="email" required />
       </div>
       <div className="space-y-2">

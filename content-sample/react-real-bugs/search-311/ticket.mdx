@@ -1,0 +1,18 @@
+**Divya, product · 6:20 pm**
+
+> On slow phone networks, search is lying. I typed **chai** and got chana, cheese and chikki: the results for **ch**. Typing slowly works fine. Typing fast, it's wrong about half the time.
+
+```text
+18:18:02  query "ch"    request sent    (slow: 900 ms)
+18:18:03  query "chai"  request sent    (fast: 200 ms)
+18:18:03  "chai" results shown   ✓
+18:18:03  "ch" results shown     ✗  overwrote "chai"
+```
+
+## Your task
+
+1. Reproduce it in the preview: type **chai** quickly. The list flips to the results for **ch** a moment later. Short searches are slow on purpose, like a real network.
+2. Fix `Search.js` so the list always matches what's in the box. Clearing the box should clear the list, even if a request is still on its way.
+3. Press **Run** to check your fix as often as you like, then **Submit** to grade it.
+
+Keep calling `searchProducts(query)`; it returns a promise of products.

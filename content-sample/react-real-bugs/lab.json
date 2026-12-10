@@ -1,0 +1,7 @@
+{
+  "slug": "react-real-bugs",
+  "title": "React: real implementation bugs",
+  "description": "Five bugs from Kirana Cart's ticket queue, the kind that ship in real React apps: stale state, list keys, mutated state, effects that never clean up, and racing requests. Fix one per chapter.",
+  "level": "Intermediate",
+  "order": 1
+}

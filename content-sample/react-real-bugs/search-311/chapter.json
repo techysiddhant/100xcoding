@@ -1,0 +1,14 @@
+{
+  "slug": "search-311",
+  "ticket": "SEARCH-311",
+  "title": "Search shows results for an old query",
+  "order": 5,
+  "summary": "Type “chai” quickly and the list settles on results for “ch”.",
+  "topics": ["effects", "async", "race conditions"],
+  "editableFiles": ["/Search.js"],
+  "tasks": [
+    { "id": "task-1", "title": "Typing a search shows its results" },
+    { "id": "task-2", "title": "A slow, older response never replaces newer results" },
+    { "id": "task-3", "title": "Clearing the search clears the results, even mid-request" }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "slug": "cart-188",
+  "ticket": "CART-188",
+  "title": "Removing an item doesn't update the cart",
+  "order": 3,
+  "summary": "Customers tap Remove or +1 and nothing changes on screen, until they touch something else.",
+  "topics": ["state", "immutability"],
+  "editableFiles": ["/Cart.js"],
+  "tasks": [
+    { "id": "task-1", "title": "The cart lists every item and the total" },
+    { "id": "task-2", "title": "Remove takes the item out of the list and the total" },
+    { "id": "task-3", "title": "+1 updates the quantity and total, without changing the original list" }
+  ]
+}

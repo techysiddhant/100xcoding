@@ -1,0 +1,16 @@
+## Why it broke
+
+React matches list items between renders by their `key`. With `key={index}`, the keys describe *positions*, not items:
+
+- **Before:** key 0 → Chai (note: "gift wrap"), key 1 → Biscuits
+- **After removing Chai:** key 0 → Biscuits
+
+React sees key 0 in both renders, so it keeps that row's DOM, including the `<input>` and the text typed into it, and only updates the name. Key 1 disappears, so that row is the one removed.
+
+```jsx
+<li key={item.id}>
+```
+
+With a stable id as the key, React removes the Chai row and keeps the Biscuits row untouched.
+
+**Remember:** use an id that belongs to the item as its key. The index is only safe for lists that never reorder, insert or remove.

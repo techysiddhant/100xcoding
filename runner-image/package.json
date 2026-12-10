@@ -1,0 +1,15 @@
+{
+  "name": "100xcoding-runner",
+  "private": true,
+  "type": "module",
+  "description": "The graded-test environment baked into the Daytona snapshot. Pinned versions: a change here means rebuilding the snapshot (pnpm runner:snapshot).",
+  "dependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "jsdom": "31.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

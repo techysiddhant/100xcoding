@@ -44,7 +44,7 @@ export function LabCover() {
         {/* type */}
         <div className="relative flex h-full flex-col p-6">
           <div className="flex items-center justify-between font-mono text-[11px] tracking-widest text-[#f5efe4]/80 uppercase">
-            <span>Lab 01</span>
+            <span>Labs · Lab 01</span>
             <span>100xcoding</span>
           </div>
           <h3
@@ -53,14 +53,12 @@ export function LabCover() {
           >
             React
             <br />
-            Interview
-            <br />
-            <span className="text-[#ffd84d]">Labs</span>
+            <span className="text-[#ffd84d]">Bugs</span>
           </h3>
           <p className="mt-auto max-w-44 rounded-md bg-[#120c24]/70 px-2.5 py-1.5 font-mono text-[11px] leading-snug text-[#f5efe4]">
             Bugs from production.
             <br />
-            One attempt each.
+            Five chapters.
           </p>
         </div>
       </div>

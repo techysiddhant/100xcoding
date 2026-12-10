@@ -1,0 +1,25 @@
+## Why it broke
+
+Every keystroke starts a request, and each response calls `setResults` **whenever it arrives**. Responses don't come back in the order they were sent: the request for "ch" was slower than the one for "chai", so it landed last and overwrote the right results.
+
+The effect needs to ignore responses for a query that's no longer current. Its cleanup runs before the next run of the effect (and on unmount), which is exactly when a pending request becomes stale:
+
+```js
+useEffect(() => {
+  if (!query) {
+    setResults([]);
+    return;
+  }
+  let ignore = false;
+  searchProducts(query).then((found) => {
+    if (!ignore) setResults(found);
+  });
+  return () => {
+    ignore = true;
+  };
+}, [query, searchProducts]);
+```
+
+The same cleanup covers the empty box: clearing it re-runs the effect, which marks the pending "ch" request as stale before it can fill the list again. With `fetch` you can go one step further and cancel the request with an `AbortController`.
+
+**Remember:** an effect that starts async work must handle the answer arriving after it's no longer wanted.

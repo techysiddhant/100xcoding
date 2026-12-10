@@ -70,6 +70,6 @@ export async function signUp(_prev: SignUpState, formData: FormData): Promise<Si
   return {
     status: "success",
     email,
-    message: `Check your inbox. The link is valid for ${VERIFICATION_LINK_HOURS} hours.`,
+    message: `Open it to continue. Verification links stay valid for ${VERIFICATION_LINK_HOURS} hours.`,
   };
 }
