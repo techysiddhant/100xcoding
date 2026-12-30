@@ -1,53 +1,47 @@
 "use client";
 
-import { Component, useEffect, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
-import Link from "next/link";
-import {
-  SandpackCodeEditor,
-  SandpackLayout,
-  SandpackPreview,
-  SandpackProvider,
-  SandpackTests,
-  useSandpack,
-} from "@codesandbox/sandpack-react";
-import {
-  ArrowRightIcon,
-  CheckCircle2Icon,
-  CircleDashedIcon,
-  CircleIcon,
-  Loader2Icon,
-  PlayIcon,
-  RotateCcwIcon,
-  TrophyIcon,
-  XCircleIcon,
-} from "lucide-react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { Menu } from "@base-ui/react/menu";
+import { SandpackLayout, SandpackProvider, useSandpack } from "@codesandbox/sandpack-react";
+import { AlignLeftIcon, AppWindowIcon, CodeIcon, ColumnsIcon, DiffIcon, LockIcon, PlayIcon, RotateCcwIcon } from "lucide-react";
 import type { ChapterSummary } from "@/lib/content";
-import { taskIdOf } from "@/lib/content/schema";
+import type { LabRuntime } from "@/lib/content/schema";
 import type { ChapterProgress } from "@/lib/course";
 import type { Attempt } from "@/lib/submissions";
-import { SubmissionsList } from "./submissions-list";
+import { taskCheck, visibleTaskIds, type CheckRun } from "@/lib/workspace/checks";
+import { draftKey, openingCode, readStored, store } from "@/lib/workspace/drafts";
+import { parseWorkspaceView, type Layout, type PanelKey } from "@/lib/workspace/layout";
+import { parseSettings, type EditorSettings } from "@/lib/workspace/settings";
+import type { Reporter } from "@/lib/workspace/ticket";
+import { ChapterFrame } from "./chapter-frame";
+import { ChapterHeader, type HeaderInfo } from "./chapter-header";
+import { ConfirmDialog } from "./confirm-dialog";
+import { CheckRunner, type RunnerHandle } from "./check-runner";
+import { CodeEditor, type Cursor, type EditorHandle } from "./code-editor";
+import { formatCode } from "./format";
+import { OutputPanel, type OutputTab } from "./output-panel";
+import { PanelHandle } from "./panel-handle";
+import { PreviewPanel } from "./preview-panel";
+import { SANDBOX_ANCHOR, SANDBOX_SETUP, SANDBOX_THEME, sandboxFiles } from "./sandbox";
+import { SettingsMenu } from "./settings-menu";
+import type { GradedAttempt } from "./submissions-list";
 import { SubmitControl } from "./submit-control";
+import { TicketBody } from "./task-list";
+import { TicketPanel, type ChapterNav, type LeftTab } from "./ticket-panel";
+import { focusRing, popup, quietButton, toggle, toolButton } from "./ui";
 
-type Specs = Parameters<NonNullable<ComponentProps<typeof SandpackTests>["onComplete"]>>[0];
-type Spec = Specs[string];
-type Describe = Spec["describes"][string];
-type Test = Spec["tests"][string];
-
-/** From the practice checks: pass/fail (with a short reason); "submit" = only the hidden tests check it. */
-type TaskCheck = { state: "pending" | "pass" | "fail" | "submit"; reason?: string };
-
-const TEST_DEPENDENCIES = {
-  "@testing-library/react": "16.1.0",
-  "@testing-library/dom": "10.4.0",
-};
-
-export type ChapterNav = { href: string; label: string } | null;
+export type TicketParts = { reporter: Reporter | null; report: ReactNode; steps: ReactNode };
 
 type Props = {
   userId: string;
+  header: HeaderInfo;
   meta: ChapterSummary;
+  runtime: LabRuntime;
   files: Record<string, string>;
+  /** The practice checks. They run in the browser to tick tasks off, but learners never see them. */
   tests: Record<string, string>;
+  ticket: TicketParts;
+  why: ReactNode | null;
   /** The learner's graded submits for this chapter, newest first. */
   attempts: Attempt[];
   progress: ChapterProgress;
@@ -58,392 +52,528 @@ type Props = {
   labComplete: boolean;
 };
 
+const VIEW_KEY = "100x:workspace";
+const SETTINGS_KEY = "100x:editor-settings";
+/** Once the sandbox runs their code, a run that takes this long is probably stuck in an endless loop of theirs. */
+const SLOW_RUN_MS = 10_000;
+/** A download gets longer. After a reload, a sandbox that froze earlier can also keep the new one from loading. */
+const SLOW_LOAD_MS = 20_000;
+/** How long a stuck sandbox stays gone before its replacement opens. Chrome holds on to its process for about 10 seconds. */
+const REPLACE_MS = 12_000;
+
 const subscribeNothing = () => () => {};
 
-/** Drafts live in localStorage, so the editor only mounts in the browser. */
+/** Drafts and settings live in localStorage, so the editor only mounts in the browser. */
 export function ChapterWorkspace(props: Props) {
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
-  if (!mounted) return <div className="h-full min-h-160 animate-pulse bg-white/2 lg:min-h-0" aria-hidden />;
-  return <Editor {...props} />;
+  if (!mounted) return <ChapterFrame header={props.header} ticket={<TicketBody {...props.ticket} tasks={props.meta.tasks} />} />;
+  return <Sandbox {...props} />;
 }
 
-/** Labs that were renamed: new slug → old slug, so drafts saved under the old name still load. */
-const RENAMED_LABS: Record<string, string> = { "react-real-bugs": "react" };
-
-const draftKey = (userId: string, labSlug: string, chapterSlug: string) => `100x:draft:${userId}:${labSlug}:${chapterSlug}`;
-
-/** Move drafts saved under a lab's old slug to its new key (once; the new key wins if both exist). */
-function adoptRenamedDrafts(userId: string, labSlug: string, chapterSlug: string) {
-  const old = RENAMED_LABS[labSlug];
-  if (!old) return;
-  try {
-    const oldKey = draftKey(userId, old, chapterSlug);
-    const saved = window.localStorage.getItem(oldKey);
-    if (saved === null) return;
-    const newKey = draftKey(userId, labSlug, chapterSlug);
-    if (window.localStorage.getItem(newKey) === null) window.localStorage.setItem(newKey, saved);
-    window.localStorage.removeItem(oldKey);
-  } catch {
-    // Storage can be unavailable (private mode, quota): the drafts just don't carry over.
-  }
-}
-
-function readDrafts(key: string, editable: string[]): Record<string, string> {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
-    return Object.fromEntries(editable.flatMap((p) => (typeof saved[p] === "string" ? [[p, saved[p]]] : [])));
-  } catch {
-    return {};
-  }
-}
-
-function Editor(props: Props) {
-  const { userId, meta, files, tests, attempts } = props;
-  const storageKey = draftKey(userId, meta.labSlug, meta.slug);
-  const editable = meta.editableFiles;
-  const active = meta.activeFile ?? editable[0];
-  // Open on the latest submitted code unless this browser has newer edits.
-  const latest = attempts.find((a) => a.status === "done");
-  const submitted = latest?.status === "done" ? latest.files : {};
-  const [drafts, setDrafts] = useState(() => {
-    adoptRenamedDrafts(userId, meta.labSlug, meta.slug);
-    return { ...submitted, ...readDrafts(storageKey, editable) };
+function Sandbox(props: Props) {
+  const { userId, meta, files, tests, runtime, attempts } = props;
+  // Set once: Sandpack starts over whenever its files change identity, which would throw away
+  // edits when the page refreshes after a submit.
+  const [opening] = useState(() => {
+    const code = openingCode(userId, meta, files, attempts);
+    return { code, sandbox: sandboxFiles(code, tests, runtime) };
   });
-  const [version, setVersion] = useState(0);
-
-  const sandpackFiles = {
-    ...Object.fromEntries(
-      Object.entries(files).map(([p, code]) => [
-        p,
-        { code: drafts[p] ?? code, readOnly: !editable.includes(p), active: p === active },
-      ]),
-    ),
-    // The practice checks run in the browser to tick tasks off, but learners never see them:
-    // they aren't in visibleFiles, and the test panel stays hidden.
-    ...Object.fromEntries(Object.entries(tests).map(([p, code]) => [p, { code, readOnly: true, hidden: true }])),
-  };
-  // Editable files first, then the rest of the app.
-  const visibleFiles = [...editable, ...Object.keys(files).filter((p) => !editable.includes(p))];
-
-  function reset() {
-    if (!window.confirm("Throw away your changes and go back to the starter code?")) return;
-    window.localStorage.removeItem(storageKey);
-    setDrafts({}); // the starter, not a submission: that's what "reset" promises
-    setVersion((v) => v + 1);
-  }
-
   return (
     <SandpackProvider
-      key={version}
       template="react"
-      theme="dark"
-      files={sandpackFiles}
-      customSetup={{ dependencies: TEST_DEPENDENCIES }}
-      options={{ visibleFiles, activeFile: active }}
-      className="h-full"
+      theme={SANDBOX_THEME}
+      files={opening.sandbox}
+      customSetup={SANDBOX_SETUP}
       style={{ height: "100%" }}
     >
-      <Workspace {...props} storageKey={storageKey} visible={visibleTaskIds(tests)} onReset={reset} />
+      <SandpackLayout className={SANDBOX_ANCHOR}>
+        <Workspace {...props} openingFiles={opening.code} />
+      </SandpackLayout>
     </SandpackProvider>
   );
 }
 
+type Comparison = { with: string; files: Record<string, string> };
+
 function Workspace({
-  storageKey,
+  userId,
+  header,
   meta,
+  runtime,
+  files,
+  tests,
+  ticket,
+  why,
   attempts,
   progress,
   next,
   labHref,
   labComplete,
-  visible,
-  onReset,
-}: Props & { storageKey: string; visible: Set<string>; onReset: () => void }) {
-  const [tab, setTab] = useState<"tasks" | "submissions">("tasks");
-  const [results, setResults] = useState<Specs | null>(null);
-  /** Bumped by Run: a fresh test runner runs every check once more. */
-  const [runKey, setRunKey] = useState(0);
-  const [ranAt, setRanAt] = useState<number | null>(null);
-  useSaveDrafts(storageKey, meta.editableFiles);
+  openingFiles,
+}: Props & { openingFiles: Record<string, string> }) {
+  const { sandpack, listen } = useSandpack();
+  const ids = useId();
+  const editable = meta.editableFiles;
+  // Editable files first, then the rest of the app.
+  const paths = [...editable, ...Object.keys(files).filter((p) => !editable.includes(p))];
+  const codeOf = (path: string) => sandpack.files[path]?.code ?? "";
 
-  const checks = meta.tasks.map((t) => ({ ...t, check: taskCheck(t.id, results, visible) }));
-  const checkable = checks.filter((t) => t.check.state !== "submit");
+  const [view, setView] = useState(() => parseWorkspaceView(readStored(VIEW_KEY)));
+  const [settings, setSettings] = useState(() => parseSettings(readStored(SETTINGS_KEY)));
+  const [leftTab, setLeftTab] = useState<LeftTab>("ticket");
+  const [outputTab, setOutputTab] = useState<OutputTab>("checks");
+  const [path, setPath] = useState(meta.activeFile ?? editable[0]);
+  const [comparison, setComparison] = useState<Comparison | null>(null);
+  const [cursor, setCursor] = useState<Cursor>({ line: 1, column: 1 });
+  const [vimMode, setVimMode] = useState("normal");
+  /** Files to put back to the starter code, once they confirm. */
+  const [resetting, setResetting] = useState<string[]>([]);
+  const [formatError, setFormatError] = useState<string | null>(null);
+  const [previewClient, setPreviewClient] = useState("");
+  const saved = useSaveDrafts(draftKey(userId, meta.labSlug, meta.slug), Object.fromEntries(editable.map((p) => [p, codeOf(p)])));
+
+  const editor = useRef<EditorHandle>(null);
+  const page = useRef<HTMLDivElement>(null);
+  useFramesOutWhenHidden(page);
+  const columns = useRef<HTMLDivElement>(null);
+  const codePanel = useRef<HTMLElement>(null);
+  /** The code as of the last keystroke; what's on screen can be a moment behind. */
+  const latest = useRef(openingFiles);
+
+  // The practice checks.
+  const runner = useRef<RunnerHandle>(null);
+  const [runnerKey, setRunnerKey] = useState(0);
+  /** Set while the sandbox is away, to be replaced: their code froze it, or it never loaded. */
+  const [replacing, setReplacing] = useState<"frozen" | "failed" | null>(null);
+  const [result, setResult] = useState<CheckRun | null>(null);
+  const [running, setRunning] = useState(false);
+  /** The sandbox downloads first ("loading"), then runs their code, and then the checks can run ("ready"). */
+  const [sandbox, setSandbox] = useState<"loading" | "started" | "ready">("loading");
+  const [slow, setSlow] = useState(false);
+  const [runs, setRuns] = useState(0);
+  const [edited, setEdited] = useState(false);
+  const askedFor = useRef(false);
+  const visible = visibleTaskIds(tests);
+  const tasks = meta.tasks.map((t) => ({ ...t, check: taskCheck(t.id, result, visible) }));
+  const checkable = tasks.filter((t) => t.check.state !== "submit");
   const passing = checkable.filter((t) => t.check.state === "pass").length;
 
-  function run() {
-    setResults(null);
-    setRunKey((k) => k + 1);
-    setRanAt(Date.now());
-    setTab("tasks");
+  // With "Check as I type" on, a run starts by itself as soon as the sandbox is ready.
+  const busy = running || (settings.checkAsYouType && sandbox !== "ready");
+  const failed = sandpack.status === "timeout";
+  const loading = sandbox === "loading";
+  const timed = busy || loading;
+  useEffect(() => {
+    if (!timed) return;
+    const id = window.setTimeout(() => setSlow(true), loading ? SLOW_LOAD_MS : SLOW_RUN_MS);
+    return () => {
+      window.clearTimeout(id);
+      setSlow(false);
+    };
+  }, [timed, loading, runnerKey]);
+
+  // The preview runs their code too, and either one can freeze both.
+  const onStarted = useEffectEvent(() => setSandbox((s) => (s === "loading" ? "started" : s)));
+  useEffect(() => listen((m) => m.type === "status" && m.status === "evaluating" && onStarted()), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The sandbox stops ordinary endless loops, but not everything (a runaway regular expression).
+  // The preview and the checks share a browser process, so that freezes both, and a new frame would
+  // join the same stuck process. Taking both away for long enough ends it.
+  useEffect(() => {
+    if (!replacing) return;
+    const id = window.setTimeout(() => {
+      setRunnerKey((k) => k + 1);
+      setReplacing(null);
+    }, REPLACE_MS);
+    return () => window.clearTimeout(id);
+  }, [replacing]);
+
+  // Sandpack gives up on a sandbox that stops answering, and then leaves new frames empty.
+  const startReplacement = useEffectEvent(() => {
+    if (sandpack.status !== "running") void sandpack.runSandpack();
+  });
+  useEffect(() => {
+    if (runnerKey > 0) startReplacement();
+  }, [runnerKey]);
+
+  function changeView(change: Partial<typeof view>, save = true) {
+    const changed = { ...view, ...change };
+    setView(changed);
+    if (save) store(VIEW_KEY, JSON.stringify(changed));
+  }
+  const resize = (key: PanelKey) => (size: number, done: boolean) => changeView({ sizes: { ...view.sizes, [key]: size } }, done);
+
+  function changeSettings(changed: EditorSettings) {
+    setSettings(changed);
+    store(SETTINGS_KEY, JSON.stringify(changed));
+  }
+
+  function onCodeChange(file: string, code: string) {
+    latest.current = { ...latest.current, [file]: code };
+    sandpack.updateFile(file, code);
+    setEdited(true);
+    setFormatError(null);
+  }
+
+  async function format(file: string): Promise<string | null> {
+    const before = latest.current[file];
+    try {
+      const after = await formatCode(file, before);
+      // They kept typing while Prettier loaded: leave their code alone.
+      if (latest.current[file] === before) editor.current?.replace(file, after);
+      return null;
+    } catch (e) {
+      const line = (e as { loc?: { start?: { line?: number } } }).loc?.start?.line;
+      return `Can't format ${file.slice(1)}: ${line ? `check line ${line}` : "it has a syntax error"}.`;
+    }
+  }
+
+  async function run() {
+    if (replacing) return;
+    askedFor.current = true;
+    setOutputTab("checks");
+    setRunning(true);
+    if (view.layout === "preview") changeView({ layout: "split" });
+    // Only files they've changed, so Run never edits a file they haven't touched.
+    // Code that doesn't parse stays as it is; the checks say what's wrong with it.
+    if (settings.formatOnRun) await Promise.all(editable.filter((p) => latest.current[p] !== files[p]).map(format));
+    setEdited(false);
+    if (slow || failed) setReplacing(slow && !loading ? "frozen" : "failed");
+    else runner.current?.run(Object.fromEntries(editable.map((p) => [p, latest.current[p]])));
+  }
+
+  function onFinish(finished: CheckRun) {
+    setResult(finished);
+    setRunning(false);
+    if (askedFor.current) setRuns((n) => n + 1);
+    askedFor.current = false;
+  }
+
+  function reset() {
+    for (const p of resetting) editor.current?.replace(p, files[p]);
+    setResetting([]);
+  }
+
+  function compare(attempt: GradedAttempt, number: number) {
+    setComparison({ with: `submit ${number}`, files: attempt.files });
+    if (!(path in attempt.files)) setPath(Object.keys(attempt.files)[0] ?? path);
+    if (view.layout !== "split") changeView({ layout: "split" });
+  }
+
+  function openCode(code: Record<string, string>, active: string) {
+    for (const [p, src] of Object.entries(code)) if (editable.includes(p)) editor.current?.replace(p, src);
+    setComparison(null);
+    setPath(active);
+  }
+
+  const onShortcut = useEffectEvent((e: KeyboardEvent) => {
+    // Leave dialogs alone.
+    if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.repeat) {
+      e.preventDefault();
+      e.stopPropagation();
+      void run();
+    } else if (e.code === "KeyF" && e.shiftKey && e.altKey && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (editable.includes(path)) void format(path).then(setFormatError);
+    }
+  });
+  useEffect(() => {
+    // Before CodeMirror sees the key: it uses Cmd+Enter to add a line.
+    const listener = (e: KeyboardEvent) => onShortcut(e);
+    window.addEventListener("keydown", listener, true);
+    return () => window.removeEventListener("keydown", listener, true);
+  }, []);
+
+  const resultHref = `/learn/${meta.labSlug}/${meta.slug}/result`;
+  const service = runtime === "node";
+  const canEdit = editable.includes(path);
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl ";
+  const { layout, sizes } = view;
+  const compared = comparison && canEdit ? (comparison.files[path] ?? null) : null;
+  function runNote(): string {
+    if (replacing) return replacing === "frozen" ? "Your code froze the sandbox. Opening a fresh one…" : "Opening a fresh sandbox…";
+    if (failed) return "The sandbox didn’t load. Press Run to try again.";
+    if (loading && slow) return "The sandbox is slow to open. Wait, or press Run to open a fresh one.";
+    if (busy && slow) return "Still going. If your code is stuck, fix it and press Run.";
+    if (busy) return loading ? "Opening the sandbox…" : "Checking your code…";
+    if (edited && !settings.checkAsYouType) return "Edited since the last check. Press Run.";
+    return runs > 0 ? `Run ${runs} finished. Runs are free.` : "Runs are free and unlimited";
   }
 
   return (
-    <div className="flex h-full min-h-160 flex-col lg:min-h-0">
-      <SandpackLayout className="min-h-0 flex-1 rounded-none! border-0!">
-        <SandpackCodeEditor showLineNumbers showTabs showRunButton={false} wrapContent className="min-h-96 lg:min-h-0" style={{ height: "100%" }} />
-        <div className="flex h-full min-h-96 min-w-0 flex-1 basis-0 flex-col bg-zinc-950 lg:min-h-0">
-          <p className="border-b border-white/10 px-4 py-2 text-xs font-medium text-white/60">Preview</p>
-          <div className="relative min-h-0 flex-1">
-            <SandpackPreview showOpenInCodeSandbox={false} className="h-full" style={{ height: "100%" }} />
-            <RemountOnError>
-              <SandpackTests
-                key={runKey}
-                // Sandpack calls this while it renders; defer the update so React doesn't warn.
-                onComplete={(specs) => queueMicrotask(() => setResults(specs))}
-                showVerboseButton={false}
-                className="hidden!"
-                style={{ height: "100%" }}
-              />
-            </RemountOnError>
-          </div>
+    <div ref={page} className="flex min-h-dvh flex-col bg-app-ground text-app-text min-[900px]:h-dvh">
+      <ChapterHeader info={header}>
+        <div role="group" aria-label="Layout" className="flex rounded-[10px] border border-app-line p-[3px]">
+          {LAYOUTS.map(({ id, label, Icon }) => (
+            <button key={id} type="button" aria-pressed={layout === id} onClick={() => changeView({ layout: id })} className={toggle(layout === id)}>
+              <Icon className="size-3.5" /> {id === "preview" && service ? "Service" : label}
+            </button>
+          ))}
         </div>
-      </SandpackLayout>
+        <SettingsMenu settings={settings} onChange={changeSettings} mod={mod} />
+        <button type="button" onClick={run} className={`${quietButton} bg-app-raised px-[18px] hover:bg-app-line`}>
+          <PlayIcon className="size-4" /> Run <kbd className="font-mono text-[11px] text-app-muted max-[900px]:hidden">{mod}↵</kbd>
+        </button>
+        <SubmitControl
+          labSlug={meta.labSlug}
+          chapterSlug={meta.slug}
+          editableFiles={editable}
+          progress={progress}
+          resultHref={resultHref}
+          onSubmitted={() => {
+            setLeftTab("submits");
+            if (view.layout !== "split") changeView({ layout: "split" });
+          }}
+        />
+      </ChapterHeader>
 
-      {/* The console: like LeetCode's, Run checks your code for free, Submit grades it. */}
-      <section aria-label="Console" className="flex h-64 shrink-0 flex-col border-t border-white/10 bg-zinc-950">
-        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2">
-          <div role="tablist" className="flex gap-1">
-            <ConsoleTab selected={tab === "tasks"} onClick={() => setTab("tasks")}>
-              Tasks{" "}
-              <span className="text-white/40">
-                {results ? `${passing}/${checkable.length}` : <Loader2Icon className="inline size-3 animate-spin" />}
-              </span>
-            </ConsoleTab>
-            <ConsoleTab selected={tab === "submissions"} onClick={() => setTab("submissions")}>
-              Submissions <span className="text-white/40">{attempts.length}</span>
-            </ConsoleTab>
+      {/* Every panel stays in the page whichever layout is on: removing the preview would restart it. */}
+      <main
+        ref={columns}
+        className="grid min-h-0 flex-1 grid-cols-1 min-[900px]:grid-cols-(--columns) min-[900px]:grid-rows-[minmax(0,1fr)]"
+        style={{
+          ["--columns" as string]:
+            layout === "split"
+              ? `min(${sizes.ticket}px, 38%) 1px minmax(0, 1fr) 1px calc((100% - min(${sizes.ticket}px, 38%)) * ${sizes.preview})`
+              : "minmax(0, 1fr)",
+          ["--output" as string]: `min(${sizes.output}px, 70%)`,
+        }}
+      >
+        <aside id={`${ids}-ticket`} aria-label="Ticket" className={`flex min-h-0 min-w-0 flex-col max-[900px]:border-b max-[900px]:border-app-line ${layout === "split" ? "" : "hidden"}`}>
+          <TicketPanel
+            tab={leftTab}
+            onTab={setLeftTab}
+            ticket={<TicketBody {...ticket} tasks={meta.tasks} checks={new Map(tasks.map((t) => [t.id, t.check]))} />}
+            why={why}
+            attempts={attempts}
+            progress={progress}
+            next={next}
+            labHref={labHref}
+            labComplete={labComplete}
+            resultHref={resultHref}
+            onCompare={compare}
+            onOpenCode={openCode}
+          />
+        </aside>
+        <PanelHandle
+          panel="ticket"
+          label="Resize the ticket"
+          controls={`${ids}-ticket`}
+          size={sizes.ticket}
+          measure={(x) => x - (columns.current?.getBoundingClientRect().left ?? 0)}
+          onResize={resize("ticket")}
+          className={layout === "split" ? "" : "hidden"}
+        />
+
+        <section ref={codePanel} aria-label="Code" className={`flex min-h-0 min-w-0 flex-col bg-app-code ${layout === "preview" ? "hidden" : ""}`}>
+          <div className="flex flex-wrap items-center gap-1 border-b border-app-line px-2.5 py-2">
+            {paths.map((p) => {
+              const locked = !editable.includes(p);
+              return (
+                <button key={p} type="button" aria-pressed={p === path} onClick={() => setPath(p)} title={locked ? "Read-only" : undefined} className={`${toggle(p === path)} font-mono`}>
+                  {p.slice(1)}
+                  {locked ? <LockIcon className="size-3" aria-label="read-only" /> : null}
+                  {!locked && codeOf(p) !== files[p] ? <span role="img" aria-label="edited" className="size-[7px] rounded-full bg-app-yellow" /> : null}
+                </button>
+              );
+            })}
+            <div className="ml-auto flex flex-wrap gap-0.5">
+              <button
+                type="button"
+                aria-pressed={comparison !== null}
+                onClick={() => setComparison(comparison ? null : { with: "the starter code", files })}
+                className={toggle(comparison !== null)}
+              >
+                <DiffIcon className="size-3.5" /> My changes
+              </button>
+              <button type="button" disabled={!canEdit} onClick={() => void format(path).then(setFormatError)} title="Shift Alt F" className={toolButton}>
+                <AlignLeftIcon className="size-3.5" /> Format
+              </button>
+              <Menu.Root>
+                <Menu.Trigger className={toolButton}>
+                  <RotateCcwIcon className="size-3.5" /> Reset
+                </Menu.Trigger>
+                <Menu.Portal>
+                  <Menu.Positioner side="bottom" align="end" sideOffset={6} collisionPadding={14} className="z-50">
+                    <Menu.Popup className={`${popup} min-w-52 p-1.5`}>
+                      <Menu.Item disabled={!canEdit || codeOf(path) === files[path]} onClick={() => setResetting([path])} className={menuItem}>
+                        Reset {path.slice(1)}
+                      </Menu.Item>
+                      {editable.length > 1 ? (
+                        <Menu.Item disabled={editable.every((p) => codeOf(p) === files[p])} onClick={() => setResetting(editable)} className={menuItem}>
+                          Reset every file
+                        </Menu.Item>
+                      ) : null}
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Portal>
+              </Menu.Root>
+              <ConfirmDialog
+                open={resetting.length > 0}
+                title={resetting.length > 1 ? "Reset every file?" : "Reset this file?"}
+                description="Your changes go, and the starter code comes back. You can still undo it."
+                cancel="Keep my code"
+                action="Reset"
+                onOpenChange={(open) => !open && setResetting([])}
+                onConfirm={reset}
+              />
+            </div>
           </div>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={onReset}
-              title="Reset to the starter code"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-white/60 hover:bg-white/5 hover:text-white"
-            >
-              <RotateCcwIcon className="size-3.5" /> Reset
-            </button>
-            <button
-              type="button"
-              onClick={run}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15 hover:bg-white/15"
-            >
-              <PlayIcon className="size-3.5" /> Run
-            </button>
-            <SubmitControl
-              labSlug={meta.labSlug}
-              chapterSlug={meta.slug}
-              editableFiles={meta.editableFiles}
-              progress={progress}
-              onSubmitted={() => setTab("submissions")}
+          {comparison ? (
+            <div className="flex items-center gap-3 border-b border-app-line bg-app-card px-4 py-1.5 text-xs text-app-soft">
+              <p className="flex-1">
+                {!canEdit ? (
+                  "This file is read-only, so it has no changes."
+                ) : compared === codeOf(path) ? (
+                  `${path.slice(1)} is the same as ${comparison.with}.`
+                ) : (
+                  <>
+                    Compared with {comparison.with}: <span className="text-app-coral">− before</span>, <span className="text-app-green">+ your code</span>. You can
+                    keep editing.
+                  </>
+                )}
+              </p>
+              <button type="button" onClick={() => setComparison(null)} className={toolButton}>
+                Close
+              </button>
+            </div>
+          ) : null}
+          {formatError ? (
+            <p role="alert" className="border-b border-app-line bg-app-coral-box px-4 py-2 text-xs text-[#ffb0b0]">
+              {formatError}
+            </p>
+          ) : null}
+          <div className="min-h-0 flex-1 max-[900px]:h-[60dvh] max-[900px]:flex-none">
+            <CodeEditor
+              ref={editor}
+              initialFiles={openingFiles}
+              editable={editable}
+              path={path}
+              wrap={settings.wrap}
+              vim={settings.vim}
+              fontSize={settings.fontSize}
+              compareWith={compared}
+              onChange={onCodeChange}
+              onCursor={setCursor}
+              onVimMode={setVimMode}
             />
           </div>
-        </div>
+          <PanelHandle
+            panel="output"
+            label="Resize the checks and console"
+            controls={`${ids}-output`}
+            size={sizes.output}
+            measure={(_, y) => (codePanel.current?.getBoundingClientRect().bottom ?? 0) - 32 - y}
+            onResize={resize("output")}
+          />
+          <div id={`${ids}-output`} className="flex min-h-0 shrink-0 flex-col bg-app-ground max-[900px]:border-t max-[900px]:border-app-line min-[900px]:h-(--output)">
+            <OutputPanel
+              tab={outputTab}
+              onTab={setOutputTab}
+              tasks={tasks}
+              running={busy}
+              note={runNote()}
+              announcement={runs > 0 && !busy ? `Run ${runs} finished: ${passing} of ${checkable.length} checks pass.` : ""}
+              previewClient={previewClient}
+            />
+          </div>
+          <footer className="flex min-h-8 flex-wrap items-center gap-x-[18px] gap-y-1 border-t border-app-line px-3.5 py-1.5 font-mono text-[11.5px] text-app-muted">
+            <span>
+              Ln {cursor.line}, Col {cursor.column}
+            </span>
+            <span>{path.endsWith(".css") ? "CSS" : "JavaScript"}</span>
+            <span>{settings.vim ? `Vim: ${vimMode.toUpperCase()}` : "Standard keys"}</span>
+            <span className="ml-auto">{saved ? "Saved on this device" : "Not saved: this browser blocks storage"}</span>
+          </footer>
+        </section>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          {progress.status === "complete" ? <CompleteBanner progress={progress} next={next} labHref={labHref} labComplete={labComplete} /> : null}
-          {tab === "tasks" ? (
-            <TaskChecks checks={checks} running={!results} ranAt={ranAt} />
-          ) : (
-            <SubmissionsList attempts={attempts} progress={progress} />
-          )}
-        </div>
-      </section>
-    </div>
-  );
-}
-
-function ConsoleTab({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={selected}
-      onClick={onClick}
-      className={`rounded-md px-3 py-1.5 text-xs font-medium ${selected ? "bg-white/10 text-white" : "text-white/50 hover:text-white"}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function CompleteBanner({
-  progress,
-  next,
-  labHref,
-  labComplete,
-}: {
-  progress: ChapterProgress;
-  next: ChapterNav;
-  labHref: string;
-  labComplete: boolean;
-}) {
-  const best = progress.best;
-  return (
-    <div
-      className={`mb-3 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 ring-1 ${
-        progress.solved ? "bg-emerald-500/10 ring-emerald-500/30" : "bg-white/5 ring-white/15"
-      }`}
-    >
-      {labComplete ? <TrophyIcon className="size-5 text-amber-300" /> : <CheckCircle2Icon className="size-5 text-emerald-400" />}
-      <div className="min-w-0 text-sm">
-        <p className="font-semibold text-white">{labComplete ? "Lab complete" : "Chapter complete"}</p>
-        <p className="text-xs text-white/60">
-          {progress.solved
-            ? `Every task passed${best ? ` (${best.passed}/${best.total})` : ""}.`
-            : `Best submit: ${best?.passed ?? 0}/${best?.total ?? 0} tasks. No submits left, so you can move on.`}{" "}
-          &ldquo;Why it broke&rdquo; is open on the left.
-        </p>
-      </div>
-      {next ? (
-        <Link
-          href={next.href}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand/90"
+        <PanelHandle
+          panel="preview"
+          label={service ? "Resize the service" : "Resize the preview"}
+          controls={`${ids}-preview`}
+          size={sizes.preview}
+          measure={(x) => {
+            const box = columns.current?.getBoundingClientRect();
+            if (!box) return sizes.preview;
+            const room = box.width - Math.min(sizes.ticket, box.width * 0.38);
+            return (box.right - x) / room;
+          }}
+          onResize={resize("preview")}
+          className={layout === "split" ? "" : "hidden"}
+        />
+        <section
+          id={`${ids}-preview`}
+          aria-label={service ? "Service" : "Preview"}
+          className={`flex min-h-0 min-w-0 flex-col max-[900px]:h-[75dvh] max-[900px]:border-t max-[900px]:border-app-line ${layout === "focus" ? "hidden" : ""}`}
         >
-          {next.label} <ArrowRightIcon className="size-3.5" />
-        </Link>
-      ) : (
-        <Link
-          href={labHref}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand/90"
-        >
-          Back to the lab <ArrowRightIcon className="size-3.5" />
-        </Link>
+          <PreviewPanel
+            service={service}
+            name={meta.slug}
+            openHref={`/learn/${meta.labSlug}/${meta.slug}/preview`}
+            clientId={previewClient}
+            onClient={setPreviewClient}
+            off={replacing !== null}
+          />
+        </section>
+      </main>
+      {replacing ? null : (
+        <CheckRunner
+          key={runnerKey}
+          ref={runner}
+          auto={settings.checkAsYouType}
+          runOnOpen={runnerKey > 0}
+          onLoading={(willRun) => {
+            setSandbox("loading");
+            setRunning(willRun);
+          }}
+          onReady={() => setSandbox("ready")}
+          onStart={() => setRunning(true)}
+          onFinish={onFinish}
+        />
       )}
     </div>
   );
 }
 
-function TaskChecks({
-  checks,
-  running,
-  ranAt,
-}: {
-  checks: { id: string; title: string; check: TaskCheck }[];
-  running: boolean;
-  ranAt: number | null;
-}) {
-  return (
-    <div>
-      <p className="mb-2 text-xs text-white/50">
-        {running
-          ? "Running your code against the practice checks…"
-          : ranAt
-            ? "Run finished. These checks are free; Submit runs the full hidden tests."
-            : "Checked as you type. Press Run any time; Submit runs the full hidden tests."}
-      </p>
-      <ol className="space-y-2" aria-label="Tasks">
-        {checks.map((t, i) => (
-          <li key={t.id} className="text-sm">
-            <div className="flex items-start gap-2">
-              <TaskIcon state={running && t.check.state !== "submit" ? "pending" : t.check.state} />
-              <span className="text-white/40 tabular-nums">{i + 1}.</span>
-              <span className={t.check.state === "pass" && !running ? "text-white" : "text-white/75"}>{t.title}</span>
-              <span className="ml-auto shrink-0 text-xs">
-                {t.check.state === "submit" ? (
-                  <span className="text-white/40">checked on submit</span>
-                ) : running ? null : t.check.state === "pass" ? (
-                  <span className="text-emerald-300">passing</span>
-                ) : t.check.state === "fail" ? (
-                  <span className="text-red-300">failing</span>
-                ) : null}
-              </span>
-            </div>
-            {!running && t.check.state === "fail" && t.check.reason ? (
-              <p className="mt-1 ml-11 rounded-md bg-red-500/5 px-2 py-1 font-mono text-xs break-words text-red-200/80">
-                {t.check.reason}
-              </p>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
+const LAYOUTS: { id: Layout; label: string; Icon: typeof CodeIcon }[] = [
+  { id: "split", label: "Split", Icon: ColumnsIcon },
+  { id: "focus", label: "Focus", Icon: CodeIcon },
+  { id: "preview", label: "Preview", Icon: AppWindowIcon },
+];
 
-function TaskIcon({ state }: { state: TaskCheck["state"] }) {
-  const cls = "mt-0.5 size-4 shrink-0";
-  if (state === "pass") return <CheckCircle2Icon className={`${cls} text-emerald-400`} aria-label="passing" />;
-  if (state === "fail") return <XCircleIcon className={`${cls} text-red-400`} aria-label="failing" />;
-  if (state === "submit") return <CircleDashedIcon className={`${cls} text-white/40`} aria-label="checked on submit" />;
-  return <CircleIcon className={`${cls} text-white/30`} aria-label="not run yet" />;
-}
+const menuItem = `flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-[13px] font-semibold data-disabled:pointer-events-none data-disabled:text-app-faint data-highlighted:bg-app-line ${focusRing}`;
 
 /**
- * Sandpack sometimes holds a half-built spec (tests but no `describes`, or the other way
- * round) when a run's events arrive for a file it has just dropped, so both may be missing.
+ * Leaving this page only hides it: Next.js keeps it for when the learner comes back. Sandpack then
+ * blanks its frames, and the browser counts each one as a visit, so Back would seem to do nothing.
+ * Layout effects are cleaned up before Sandpack's, so the frames are already out of the page by then.
  */
-function allTests(d: Partial<Describe>, out: Test[] = []): Test[] {
-  out.push(...Object.values(d.tests ?? {}));
-  for (const child of Object.values(d.describes ?? {})) allTests(child, out);
-  return out;
+function useFramesOutWhenHidden(page: RefObject<HTMLElement | null>) {
+  /** Frames taken out, and what marks each one's place. */
+  const away = useRef<{ frame: HTMLIFrameElement; marker: Comment }[]>([]);
+  useLayoutEffect(() => {
+    const root = page.current;
+    for (const { frame, marker } of away.current) marker.replaceWith(frame);
+    away.current = [];
+    return () => {
+      away.current = [...(root?.querySelectorAll("iframe") ?? [])].map((frame) => {
+        const marker = document.createComment("frame");
+        frame.replaceWith(marker);
+        return { frame, marker };
+      });
+    };
+  }, [page]);
 }
 
-/** Task ids named by the practice checks' `test("task-n: …")` calls, read from their source. */
-function visibleTaskIds(tests: Record<string, string>): Set<string> {
-  const ids = new Set<string>();
-  for (const src of Object.values(tests)) {
-    for (const m of src.matchAll(/\b(?:test|it)\(\s*["'`]([^"'`]+)["'`]/g)) {
-      const id = taskIdOf(m[1]);
-      if (id) ids.add(id);
-    }
-  }
-  return ids;
-}
-
-/** The first line of a failure, without colours or stack: enough to act on, no test code. */
-function shortReason(message: unknown): string | undefined {
-  if (typeof message !== "string") return undefined;
-  const line = message.replace(/\u001b\[[0-9;]*m/g, "").split("\n").find((l) => l.trim());
-  return line ? line.trim().slice(0, 240) : undefined;
-}
-
-function taskCheck(taskId: string, results: Specs | null, visible: Set<string>): TaskCheck {
-  // Only the hidden tests check this task, whatever the practice run does.
-  if (!visible.has(taskId)) return { state: "submit" };
-  if (!results) return { state: "pending" };
-  const specs = Object.values(results);
-  const tests = specs.flatMap((s) => allTests(s)).filter((t) => taskIdOf(t.name) === taskId);
-  // A test file that fails to run (syntax error, bad import) reports no tests: its tasks fail.
-  if (tests.length === 0) {
-    const broken = specs.find((s) => s.error);
-    return broken
-      ? { state: "fail", reason: shortReason((broken.error as { message?: unknown } | undefined)?.message) ?? "Your code didn't run." }
-      : { state: "pending" };
-  }
-  const failed = tests.find((t) => t.status === "fail");
-  if (failed) return { state: "fail", reason: shortReason((failed.errors[0] as { message?: unknown } | undefined)?.message) };
-  return tests.every((t) => t.status === "pass") ? { state: "pass" } : { state: "pending" };
-}
-
-/**
- * SandpackTests can crash rendering that same half-built spec. Start it afresh (it re-runs
- * the checks) instead of taking the whole page down; give up after a few tries.
- */
-class RemountOnError extends Component<{ children: ReactNode }, { attempt: number; crashed: boolean }> {
-  state = { attempt: 0, crashed: false };
-  static getDerivedStateFromError() {
-    return { crashed: true };
-  }
-  componentDidCatch(error: unknown) {
-    console.warn("[practice checks] Sandpack's test panel crashed; restarting it.", error);
-    if (this.state.attempt < 5) this.setState((s) => ({ attempt: s.attempt + 1, crashed: false }));
-  }
-  render() {
-    if (this.state.crashed) {
-      return this.state.attempt >= 5 ? (
-        <p className="p-4 text-xs text-amber-300">Task checks stopped working. Reload the page to run them again.</p>
-      ) : null;
-    }
-    return <div key={this.state.attempt} className="contents">{this.props.children}</div>;
-  }
-}
-
-/** Saves the learner's edits to localStorage as they type. */
-function useSaveDrafts(storageKey: string, editable: string[]) {
-  const { sandpack } = useSandpack();
-  const snapshot = JSON.stringify(Object.fromEntries(editable.map((p) => [p, sandpack.files[p]?.code ?? ""])));
+/** Saves the learner's edits to this browser as they type. False if it refuses to store them. */
+function useSaveDrafts(key: string, code: Record<string, string>): boolean {
+  const [ok, setOk] = useState(true);
+  const snapshot = JSON.stringify(code);
   useEffect(() => {
-    const id = window.setTimeout(() => window.localStorage.setItem(storageKey, snapshot), 400);
+    const id = window.setTimeout(() => setOk(store(key, snapshot)), 400);
     return () => window.clearTimeout(id);
-  }, [storageKey, snapshot]);
+  }, [key, snapshot]);
+  return ok;
 }
