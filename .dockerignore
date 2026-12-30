@@ -1,0 +1,23 @@
+# Nothing is copied unless listed here, so .env files, local labs (content/, .content/) and
+# notes can never end up in an image.
+*
+!package.json
+!pnpm-lock.yaml
+!next.config.ts
+!tsconfig.json
+!instrumentation.ts
+!instrumentation-client.ts
+!sentry.server.config.ts
+!sentry.edge.config.ts
+!app
+!components
+!lib
+!emails
+!drizzle
+!content-sample
+!scripts/content-pull.mjs
+!scripts/content-verify.mjs
+!scripts/migrate.mjs
+# Tests aren't part of the site.
+**/*.test.ts
+**/*.test.tsx

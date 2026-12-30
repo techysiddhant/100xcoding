@@ -2,8 +2,8 @@
  * Shared Sentry settings for the browser, server and edge runtimes.
  *
  * Sentry runs only in production, and only when a DSN is set. `pnpm dev` never sends
- * anything. Keep NEXT_PUBLIC_SENTRY_DSN out of your local .env (set it only in Railway),
- * so a local `pnpm build && pnpm start` stays silent too.
+ * anything. Keep NEXT_PUBLIC_SENTRY_DSN out of your local .env (it's set only in the Docker
+ * build), so a local `pnpm build && pnpm start` stays silent too.
  */
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
@@ -39,6 +39,8 @@ export function scrubTokens<T>(value: T): T {
 export const sentryOptions = {
   dsn,
   enabled: process.env.NODE_ENV === "production" && Boolean(dsn),
+  // "staging" or "production", so one Sentry project can tell the two sites apart.
+  environment: process.env.NEXT_PUBLIC_APP_ENV || undefined,
   // Send 10% of traces to keep volume low.
   tracesSampleRate: 0.1,
   // Don't send IP addresses or user details (matches our privacy policy).

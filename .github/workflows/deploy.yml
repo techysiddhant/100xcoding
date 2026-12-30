@@ -1,0 +1,129 @@
+# Builds the image, checks it, pushes it to GHCR and deploys it to the VPS through the infra
+# repo (techysiddhant/infra).
+#   staging branch    -> staging.100xcoding.com  (infra apps/100xcoding-staging, GitHub environment "staging")
+#   production branch -> 100xcoding.com          (infra apps/100xcoding, GitHub environment "production")
+# Each site's labs come from the same-named branch of the content repo (CONTENT_REF). A push
+# there runs this workflow too, from the content repo's check-and-release workflow.
+name: Deploy
+
+on:
+  push:
+    branches: [staging, production]
+    # Docs alone don't change the site. Run it by hand if one ever needs a deploy anyway.
+    paths-ignore: ["**/*.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release per site at a time, and never cancel one half-way.
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  APP: ${{ github.ref_name == 'production' && '100xcoding' || '100xcoding-staging' }}
+  IMAGE: ghcr.io/techysiddhant/${{ github.ref_name == 'production' && '100xcoding' || '100xcoding-staging' }}
+
+jobs:
+  build:
+    # Run by hand from another branch, it would deploy that branch to staging: stop that.
+    if: github.ref_name == 'production' || github.ref_name == 'staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Each environment has its own variables and secrets (Settings > Environments).
+    environment: ${{ github.ref_name == 'production' && 'production' || 'staging' }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+        id: buildx
+      # The Dockerfile's cache mounts (the pnpm store and Next.js's build cache) are kept here
+      # between runs, one set per branch, so staging and production each start from their own.
+      - name: Restore the build caches
+        uses: actions/cache@v6
+        id: mounts
+        with:
+          path: cache-mounts
+          key: build-mounts-${{ github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: build-mounts-${{ github.ref_name }}-
+      - name: Put the build caches into Docker
+        uses: reproducible-containers/buildkit-cache-dance@v3
+        with:
+          builder: ${{ steps.buildx.outputs.name }}
+          # Folder in cache-mounts -> the Dockerfile's mount target. Keep these in step with it.
+          cache-map: |
+            {
+              "cache-mounts/pnpm-store": "/pnpm/store",
+              "cache-mounts/next-cache": "/app/.next/cache"
+            }
+          skip-extraction: ${{ steps.mounts.outputs.cache-hit }}
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          # Into the local Docker first, so it is checked before anything is pushed.
+          load: true
+          push: false
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          # Built into the pages and the browser code. Leave NEXT_PUBLIC_GA_ID unset in "staging".
+          build-args: |
+            CONTENT_REPO=${{ vars.CONTENT_REPO || 'techysiddhant/100xcoding-labs' }}
+            CONTENT_REF=${{ vars.CONTENT_REF || github.ref_name }}
+            CONTENT_PULL_ID=${{ github.run_id }}-${{ github.run_attempt }}
+            SITE_URL=${{ vars.SITE_URL || (github.ref_name == 'production' && 'https://100xcoding.com' || 'https://staging.100xcoding.com') }}
+            NEXT_PUBLIC_APP_ENV=${{ github.ref_name == 'production' && 'production' || 'staging' }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.SENTRY_DSN }}
+            NEXT_PUBLIC_GA_ID=${{ vars.NEXT_PUBLIC_GA_ID }}
+            NEXT_PUBLIC_FEEDBACK_URL=${{ vars.NEXT_PUBLIC_FEEDBACK_URL }}
+            SENTRY_RELEASE=${{ github.sha }}
+          # CONTENT_TOKEN reads the content repo. SENTRY_AUTH_TOKEN uploads source maps; without
+          # it the build skips the upload. Both are environment secrets.
+          secrets: |
+            content_token=${{ secrets.CONTENT_TOKEN }}
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
+          # Production also reads staging's layers: the install layer is the same for both.
+          cache-from: |
+            type=gha,scope=deploy-${{ github.ref_name }}
+            type=gha,scope=deploy-staging
+          cache-to: type=gha,mode=max,scope=deploy-${{ github.ref_name }}
+      - name: Check the image
+        run: |
+          set -euo pipefail
+          # The pulled labs are there, and they aren't the public sample lab.
+          docker run --rm "$IMAGE:$GITHUB_SHA" node scripts/content-verify.mjs
+          # No .env file or local labs folder slipped in.
+          if docker run --rm "$IMAGE:$GITHUB_SHA" sh -c 'ls -a /app | grep -E "^\.env|^content$"'; then
+            echo "The image has files it must not have (above)."; exit 1
+          fi
+      - name: Push
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Runs migrations, starts the new version and rolls back if it is not healthy.
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          ssh deploy@"$HOST" "deploy $APP $GITHUB_SHA"
