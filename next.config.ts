@@ -72,8 +72,19 @@ const legacyProfileRedirect = {
 };
 
 
+// Staging is a copy of the site, so search engines must leave it out. Not done in robots.txt:
+// a page they may not open can still be listed.
+const stagingHeaders =
+  process.env.NEXT_PUBLIC_APP_ENV === "staging"
+    ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] }]
+    : [];
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  // A self-contained server for the Docker image (Dockerfile).
+  output: "standalone",
+  async headers() {
+    return stagingHeaders;
+  },
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
@@ -99,8 +110,8 @@ const nextConfig: NextConfig = {
 export default withSentryConfig(nextConfig, {
   org: "100xdev",
   project: "100xcoding",
-  // Uploads source maps at build time for readable stack traces. Set it in Railway only, so
-  // local builds upload nothing and create no releases.
+  // Uploads source maps at build time for readable stack traces. Set only in the Docker build
+  // (a build secret from GitHub), so local builds upload nothing and create no releases.
   authToken: process.env.SENTRY_AUTH_TOKEN,
   sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
   widenClientFileUpload: true,
