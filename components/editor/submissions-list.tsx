@@ -1,16 +1,34 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2Icon, FileCode2Icon, Loader2Icon, XCircleIcon } from "lucide-react";
+import Link from "next/link";
+import { Loader2Icon } from "lucide-react";
 import type { ChapterProgress } from "@/lib/course";
 import type { Attempt } from "@/lib/submissions";
+import { when } from "./local-time";
 import { SubmissionDialog } from "./submission-dialog";
+import { TaskMark } from "./task-list";
+import { focusRing, quietButton } from "./ui";
 
-type Done = Extract<Attempt, { status: "done" }>;
+export type GradedAttempt = Extract<Attempt, { status: "done" }>;
 
-/** Every graded submit for the chapter, newest first, like LeetCode's Submissions tab. */
-export function SubmissionsList({ attempts, progress }: { attempts: Attempt[]; progress: ChapterProgress }) {
-  const [viewing, setViewing] = useState<{ attempt: Done; number: number } | null>(null);
+/** Every graded submit for the chapter, newest first. */
+export function SubmissionsList({
+  attempts,
+  progress,
+  resultHref,
+  onCompare,
+  onOpenCode,
+}: {
+  attempts: Attempt[];
+  progress: ChapterProgress;
+  /** The result page; `?submit=n` opens one submit's. */
+  resultHref: string;
+  onCompare: (attempt: GradedAttempt, number: number) => void;
+  /** Put a submit's code back in the editor. */
+  onOpenCode: (files: Record<string, string>, path: string) => void;
+}) {
+  const [viewing, setViewing] = useState<{ attempt: GradedAttempt; number: number } | null>(null);
   const limitNote =
     progress.left === null
       ? "Submits are unlimited right now."
@@ -18,61 +36,65 @@ export function SubmissionsList({ attempts, progress }: { attempts: Attempt[]; p
 
   if (attempts.length === 0) {
     return (
-      <p className="text-sm text-white/60">
+      <p className="text-sm leading-relaxed text-app-soft">
         No submits yet. Run your code as often as you like, then Submit to grade it against the full hidden tests.{" "}
-        <span className="text-white/40">{limitNote}</span>
+        <span className="text-app-muted">{limitNote}</span>
       </p>
     );
   }
 
   return (
-    <div>
-      <p className="mb-2 text-xs text-white/50">{limitNote} Your best submit is your score.</p>
-      <ol className="divide-y divide-white/5 overflow-hidden rounded-lg border border-white/10">
+    <>
+      <p className="mb-3 text-xs text-app-muted">{limitNote} Your best submit is your score.</p>
+      <ol className="grid gap-2.5">
         {attempts.map((a, i) => {
           const number = attempts.length - i;
           if (a.status === "running") {
             return (
-              <li key={a.id} className="flex items-center gap-3 px-3 py-2 text-sm text-white/70">
-                <span className="w-6 text-white/40 tabular-nums">#{number}</span>
-                <Loader2Icon className="size-4 animate-spin text-brand-soft" /> Grading…
+              <li key={a.id} className="flex items-center justify-between rounded-[10px] bg-app-card p-3.5 text-sm font-bold">
+                Submit {number}
+                <span className="flex items-center gap-2 font-semibold text-app-violet-soft">
+                  <Loader2Icon className="size-4 animate-spin motion-reduce:animate-none" /> Grading…
+                </span>
               </li>
             );
           }
           const all = a.passed === a.total;
           return (
-            <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-              <span className="w-6 text-white/40 tabular-nums">#{number}</span>
-              <span className={`font-semibold ${all ? "text-emerald-300" : "text-white"}`}>
-                {all ? "Accepted" : `${a.passed}/${a.total} tasks`}
-              </span>
-              <span className="flex gap-1" aria-label={`${a.passed} of ${a.total} tasks passed`}>
-                {a.tasks.map((t) =>
-                  t.passed ? (
-                    <CheckCircle2Icon key={t.id} className="size-3.5 text-emerald-400" aria-hidden />
-                  ) : (
-                    <XCircleIcon key={t.id} className="size-3.5 text-red-400" aria-hidden />
-                  ),
-                )}
-              </span>
-              {a.timedOut ? <span className="text-xs text-amber-300">timed out</span> : null}
-              <span className="ml-auto text-xs text-white/40">{when(a.submittedAt)}</span>
-              <button
-                type="button"
-                onClick={() => setViewing({ attempt: a, number })}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-white/70 hover:bg-white/5 hover:text-white"
-              >
-                <FileCode2Icon className="size-3.5" /> View code
-              </button>
+            <li key={a.id} className="rounded-[10px] bg-app-card p-3.5">
+              <p className="flex justify-between gap-3 text-sm font-bold">
+                <Link href={`${resultHref}?submit=${number}`} className={`rounded underline decoration-app-line-strong underline-offset-4 hover:decoration-current ${focusRing}`}>
+                  Submit {number}
+                </Link>
+                <span className={all ? "text-app-green" : ""}>{all ? "All tasks passed" : `${a.passed} of ${a.total} tasks`}</span>
+              </p>
+              <p className="mt-1 text-xs text-app-muted">
+                {when(a.submittedAt)}
+                {a.timedOut ? <span className="text-app-yellow"> · timed out</span> : null}
+              </p>
+              <ul aria-label="Task results" className="my-3 grid gap-1.5 text-[13px] text-app-soft">
+                {a.tasks.map((t) => (
+                  <li key={t.id} className="flex gap-2">
+                    <TaskMark state={t.passed ? "pass" : "fail"} />
+                    {t.title}
+                  </li>
+                ))}
+              </ul>
+              <div className="grid gap-2">
+                <button type="button" onClick={() => onCompare(a, number)} className={quietButton}>
+                  Compare with my code
+                </button>
+                <button type="button" onClick={() => setViewing({ attempt: a, number })} className={`${quietButton} border-transparent text-app-soft`}>
+                  View code
+                </button>
+              </div>
             </li>
           );
         })}
       </ol>
-      {viewing ? <SubmissionDialog submission={viewing.attempt} number={viewing.number} onClose={() => setViewing(null)} /> : null}
-    </div>
+      {viewing ? (
+        <SubmissionDialog submission={viewing.attempt} number={viewing.number} onClose={() => setViewing(null)} onOpenCode={onOpenCode} />
+      ) : null}
+    </>
   );
-}
-
-function when(iso: string) {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }

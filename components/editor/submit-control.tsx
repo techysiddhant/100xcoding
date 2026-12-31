@@ -1,40 +1,61 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useSandpack } from "@codesandbox/sandpack-react";
-import { Loader2Icon, SendIcon } from "lucide-react";
+import { Loader2Icon, SendIcon, XIcon } from "lucide-react";
 import type { ChapterProgress } from "@/lib/course";
 import type { GradeResponse } from "@/lib/grade";
+import { ConfirmDialog } from "./confirm-dialog";
+import { focusRing, mainButton, popup } from "./ui";
 
 type Props = {
   labSlug: string;
   chapterSlug: string;
   editableFiles: string[];
   progress: ChapterProgress;
-  /** Called once a submit is graded, so the console can show the result. */
+  resultHref: string;
+  /** Called once a submit is graded, so the page can show its submits. */
   onSubmitted: () => void;
 };
 
-/** Submit: confirm, run the hidden tests on the server, then refresh to show the grade. */
-export function SubmitControl({ labSlug, chapterSlug, editableFiles, progress, onSubmitted }: Props) {
+/** Submit: confirm, run the hidden tests on the server, then open the result page. */
+export function SubmitControl({ labSlug, chapterSlug, editableFiles, progress, resultHref, onSubmitted }: Props) {
   const router = useRouter();
   const { sandpack } = useSandpack();
   const [confirming, setConfirming] = useState(false);
   const [running, setRunning] = useState(false);
+  const [opening, startOpening] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  if (progress.running || running) {
+  // Next.js keeps this page alive, hidden, while the result shows. These effects run again when
+  // the learner comes back to it, and by then its grades and submits left are out of date.
+  const onScreen = useRef(false);
+  const outOfDate = useRef(false);
+  useEffect(() => {
+    onScreen.current = true;
+    if (outOfDate.current) {
+      outOfDate.current = false;
+      router.refresh();
+    }
+    return () => {
+      onScreen.current = false;
+    };
+  }, [router]);
+
+  if (progress.running || running || opening) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-lg bg-brand/20 px-3 py-1.5 text-xs font-semibold text-brand-soft">
-        <Loader2Icon className="size-3.5 animate-spin" /> Grading…
+      <span role="status" className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-app-violet/20 px-5 text-sm font-bold text-app-violet-soft">
+        <Loader2Icon className="size-4 animate-spin motion-reduce:animate-none" /> Grading…
       </span>
     );
   }
   if (progress.left === 0) {
     return (
-      <span className="inline-flex items-center rounded-lg px-3 py-1.5 text-xs text-white/50 ring-1 ring-white/10" title="You've used every submit for this chapter.">
+      <span
+        className="inline-flex min-h-11 items-center rounded-[10px] border border-app-line px-4 text-sm text-app-muted"
+        title="You've used every submit for this chapter."
+      >
         No submits left
       </span>
     );
@@ -62,6 +83,11 @@ export function SubmitControl({ labSlug, chapterSlug, editableFiles, progress, o
       }
       switch (data?.status) {
         case "done":
+          onSubmitted();
+          outOfDate.current = true;
+          // They may have gone to another page while it was graded: leave them there.
+          if (onScreen.current) startOpening(() => router.push(resultHref));
+          return;
         case "no_attempts_left":
           onSubmitted();
           router.refresh();
@@ -86,77 +112,43 @@ export function SubmitControl({ labSlug, chapterSlug, editableFiles, progress, o
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setConfirming(true)}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand/90"
-      >
-        <SendIcon className="size-3.5" /> Submit
-        {progress.left !== null ? <span className="font-normal text-white/75">· {progress.left} left</span> : null}
+    <div className="relative">
+      <button type="button" onClick={() => setConfirming(true)} className={mainButton}>
+        <SendIcon className="size-4" /> Submit
+        {progress.left !== null ? <span className="font-semibold">· {progress.left} left</span> : null}
       </button>
       {error ? (
-        <p role="alert" className="basis-full text-right text-xs text-amber-300">
-          {error}
-        </p>
+        <div role="alert" className={`${popup} absolute top-full right-0 mt-2 flex w-72 items-start gap-2 p-3.5 text-[13px] leading-normal max-[900px]:right-auto max-[900px]:left-0`}>
+          <p className="flex-1">{error}</p>
+          <button type="button" aria-label="Dismiss" onClick={() => setError(null)} className={`rounded p-1 text-app-muted hover:text-white ${focusRing}`}>
+            <XIcon className="size-4" />
+          </button>
+        </div>
       ) : null}
-      {confirming ? <ConfirmDialog left={progress.left} onCancel={() => setConfirming(false)} onConfirm={submit} /> : null}
-    </>
-  );
-}
-
-function ConfirmDialog({ left, onCancel, onConfirm }: { left: number | null; onCancel: () => void; onConfirm: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onCancel]);
-
-  // In a portal: ancestors with transforms or filters would otherwise clip a fixed overlay.
-  return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onCancel}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="submit-title"
-        className="w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-900 p-6 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+      <ConfirmDialog
+        open={confirming}
+        title="Submit your fix?"
+        description="We’ll run the full hidden test suite against your current code. It takes about 20 seconds."
+        cancel="Keep working"
+        action="Submit now"
+        onOpenChange={setConfirming}
+        onConfirm={submit}
       >
-        <h2 id="submit-title" className="text-base font-semibold text-white">
-          Submit your fix?
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-white/70">
-          We&rsquo;ll run the full hidden test suite against your current code. It takes about 20 seconds.
-        </p>
-        <p className="mt-2 text-sm leading-relaxed text-white/70">
-          {left === null ? (
+        <p className="mt-2 text-sm leading-relaxed text-app-soft">
+          {progress.left === null ? (
             "Submits are unlimited right now."
-          ) : left === 1 ? (
+          ) : progress.left === 1 ? (
             <>
-              This is your <strong className="text-white">last graded submit</strong> for this chapter. Press Run first if
-              you haven&rsquo;t: it&rsquo;s free.
+              This is your <strong className="text-white">last graded submit</strong> for this chapter. Press Run first if you
+              haven&rsquo;t: it&rsquo;s free.
             </>
           ) : (
             <>
-              You have <strong className="text-white">{left} graded submits</strong> left for this chapter.
+              You have <strong className="text-white">{progress.left} graded submits</strong> left for this chapter.
             </>
           )}
         </p>
-        <div className="mt-6 flex justify-end gap-2">
-          <button type="button" onClick={onCancel} className="rounded-lg px-3 py-2 text-sm text-white/70 hover:text-white">
-            Keep working
-          </button>
-          <button
-            type="button"
-            autoFocus
-            onClick={onConfirm}
-            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand/90"
-          >
-            Submit now
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+      </ConfirmDialog>
+    </div>
   );
 }

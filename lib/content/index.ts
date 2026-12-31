@@ -68,6 +68,12 @@ export async function getLab(labSlug: string): Promise<{ lab: Lab; chapters: Cha
   return { lab, chapters: chapters.sort((a, b) => a.order - b.order) };
 }
 
+/** Every chapter's route params, so its pages are built ahead of time. */
+export async function getChapterParams(): Promise<{ lab: string; chapter: string }[]> {
+  const labs = await Promise.all((await getLabs()).map((l) => getLab(l.slug)));
+  return labs.flatMap((d) => d?.chapters.map((c) => ({ lab: c.labSlug, chapter: c.slug })) ?? []);
+}
+
 export async function getChapter(labSlug: string, chapterSlug: string): Promise<ChapterFiles | null> {
   "use cache";
   cacheLife("max");

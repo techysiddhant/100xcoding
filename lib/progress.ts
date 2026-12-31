@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { io } from "next/cache";
 import { and, eq, sql } from "drizzle-orm";
-import { getLab } from "./content";
+import { getLab, getLabs } from "./content";
 import { labProgress, type ChapterAttempts } from "./course";
 import { db } from "./db";
 import { isMissingTable } from "./db/errors";
@@ -61,3 +61,9 @@ export const getLabProgress = cache(async (userId: string, labSlug: string) => {
 });
 
 export type LabProgress = NonNullable<Awaited<ReturnType<typeof getLabProgress>>>;
+
+/** Every lab with its chapters, and the learner's progress in it (null when signed out). */
+export async function getLabQueues(userId: string | null) {
+  const labs = (await Promise.all((await getLabs()).map((l) => getLab(l.slug)))).filter((d) => d !== null);
+  return Promise.all(labs.map(async (d) => ({ ...d, progress: userId ? await getLabProgress(userId, d.lab.slug) : null })));
+}

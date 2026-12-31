@@ -1,27 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Geist_Mono, Manrope } from "next/font/google";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { DevAgentation } from "@/components/dev/agentation";
 import { Toaster } from "@/components/ui/sonner";
+import { fontVariables } from "@/lib/fonts";
 import { baseOpenGraph, site } from "@/lib/site";
 import "./globals.css";
-
-const manrope = Manrope({
-  variable: "--font-sans",
-  subsets: ["latin"],
-});
-
-// Condensed poster type, used only on lab cover art.
-const anton = Anton({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: "400",
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -54,10 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`dark ${manrope.variable} ${anton.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="en" className={`dark ${fontVariables} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-zinc-950">
         {children}
         <Toaster theme="dark" position="bottom-center" />

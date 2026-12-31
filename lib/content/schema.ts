@@ -2,6 +2,10 @@ import { z } from "zod";
 
 const slug = z.string().regex(/^[a-z0-9-]+$/);
 
+/** What a lab's code runs on. `node` labs show a service instead of a page. */
+export const labRuntimes = ["react", "node"] as const;
+export type LabRuntime = (typeof labRuntimes)[number];
+
 /** `content/<lab>/lab.json`: a lab is a short course made of ordered chapters. */
 export const labSchema = z.object({
   slug,
@@ -10,6 +14,15 @@ export const labSchema = z.object({
   /** Shown as a tag, e.g. "Intermediate". */
   level: z.string().min(1),
   order: z.number().int(),
+  runtime: z.enum(labRuntimes).default("react"),
+  /** The lab's cover: a word or two in poster type, its colour, and which drawing goes with it. */
+  poster: z
+    .object({
+      title: z.string().min(1).max(24),
+      colour: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+      art: z.string().regex(/^[a-z0-9-]+$/),
+    })
+    .optional(),
 });
 
 /** `content/<lab>/<chapter>/chapter.json`: one bug to fix. */

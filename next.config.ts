@@ -15,6 +15,8 @@ const currentTopLevel = [
   "terms",
   "privacy-policy",
   "sign-up",
+  "forgot-password",
+  "reset-password",
   "admin",
   "waiting",
   "waitlist", // app/waitlist: old waitlist links go to /sign-up without their query (tokens)
