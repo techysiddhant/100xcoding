@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { and, eq, lt } from "drizzle-orm";
 import { APIError } from "better-auth/api";
 import { z } from "zod";
+import { emailInput, passwordInput } from "@/lib/account-input";
 import { auth, VERIFICATION_LINK_HOURS } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { createRateLimiter } from "@/lib/rate-limit";
@@ -19,8 +20,8 @@ const isLimited = createRateLimiter({ max: 5, windowMs: 15 * 60 * 1000 });
 
 const input = z.object({
   name: z.string().trim().min(1, "Enter your name").max(80),
-  email: z.string().trim().toLowerCase().email("Enter a valid email address").max(254),
-  password: z.string().min(8, "Use at least 8 characters").max(128, "Use at most 128 characters"),
+  email: emailInput,
+  password: passwordInput,
 });
 
 export async function signUp(_prev: SignUpState, formData: FormData): Promise<SignUpState> {
@@ -70,6 +71,6 @@ export async function signUp(_prev: SignUpState, formData: FormData): Promise<Si
   return {
     status: "success",
     email,
-    message: `Open it to continue. Verification links stay valid for ${VERIFICATION_LINK_HOURS} hours.`,
+    message: `It works for ${VERIFICATION_LINK_HOURS} hours.`,
   };
 }

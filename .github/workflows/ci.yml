@@ -1,9 +1,8 @@
 name: CI
 
+# Run by hand only (Actions > CI > Run workflow), to save Actions minutes. Deploys don't wait for it.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -2,11 +2,15 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRightIcon, CheckIcon, ChevronLeftIcon, HourglassIcon, LockIcon, TrophyIcon } from "lucide-react";
-import { ChapterStatus } from "@/components/app/chapter-status";
+import { ArrowRightIcon, ChevronLeftIcon, HourglassIcon, LockIcon, TrophyIcon } from "lucide-react";
+import { LabDrawing } from "@/components/app/lab-poster";
+import { scoreBars, TaskMeter } from "@/components/app/task-meter";
+import { focusRing, mainButton } from "@/components/editor/ui";
 import { getLab, getLabs, type ChapterSummary } from "@/lib/content";
 import type { Lab } from "@/lib/content/schema";
-import { getLabProgress, type LabProgress } from "@/lib/progress";
+import type { ChapterProgress } from "@/lib/course";
+import { getLabProgress } from "@/lib/progress";
+import { hasStarted, nextTicket, posterOf, type LabQueue } from "@/lib/queue";
 import { getCurrentUser } from "@/lib/session";
 
 export async function generateStaticParams() {
@@ -20,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/learn/[lab]">): P
 
 export default function LabPage({ params }: PageProps<"/learn/[lab]">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6" aria-busy />}>
+    <Suspense fallback={<main className="flex-1" aria-busy />}>
       <LabContent params={params} />
     </Suspense>
   );
@@ -30,146 +34,162 @@ async function LabContent({ params }: { params: PageProps<"/learn/[lab]">["param
   const data = await getLab((await params).lab);
   if (!data) notFound();
   const { lab, chapters } = data;
+  const { title, colour } = posterOf(lab);
+  // As on the cover, the last of several words is yellow.
+  const words = title.split(/\s+/);
+  const last = words.length > 1 ? words.pop() : null;
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6">
-      <Link href="/learn" className="inline-flex items-center gap-1 text-xs text-white/50 hover:text-white">
-        <ChevronLeftIcon className="size-3.5" /> All labs
-      </Link>
-      <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-full bg-brand/15 px-2.5 py-0.5 font-medium text-brand-soft">{lab.level}</span>
-        <span className="text-white/50">
-          {chapters.length} chapters · one bug each
-        </span>
+    <main className="flex-1">
+      <section style={{ backgroundColor: colour }}>
+        <div className="mx-auto flex max-w-[1240px] items-center gap-10 px-8 py-11 max-[900px]:px-4 max-[900px]:py-6">
+          <div className="min-w-0 flex-1">
+            <Link
+              href="/learn"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-semibold text-white outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <ChevronLeftIcon className="size-4" /> All labs
+            </Link>
+            <h1 className="mt-2 font-display text-[84px] leading-none text-[#f5efe4] uppercase max-[900px]:text-6xl">
+              {words.join(" ")} {last ? <span className="text-app-yellow">{last}</span> : null}
+            </h1>
+            <p className="mt-[18px] max-w-[56ch] text-[16.5px] leading-[1.6] text-white/90">{lab.description}</p>
+            <p className="mt-6 flex flex-wrap gap-x-7 gap-y-2.5 text-[15px] font-bold text-white">
+              <Suspense fallback={<span>{chapters.length} tickets</span>}>
+                <Count lab={lab} chapters={chapters} />
+              </Suspense>
+              <span>{lab.level}</span>
+              {lab.runtime === "node" ? <span>Graded on real Node.js</span> : null}
+            </p>
+          </div>
+          <LabDrawing lab={lab} className="w-[300px] shrink-0 max-[900px]:hidden" />
+        </div>
+      </section>
+      <div className="mx-auto max-w-[1240px] px-8 pt-10 pb-16 max-[900px]:px-4 max-[900px]:pt-7">
+        <Suspense fallback={<Queue queue={{ lab, chapters, progress: null }} loading />}>
+          <MyQueue lab={lab} chapters={chapters} />
+        </Suspense>
       </div>
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white">{lab.title}</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/60">{lab.description}</p>
-
-      <Suspense fallback={<Chapters lab={lab} chapters={chapters} progress={null} />}>
-        <Progressed lab={lab} chapters={chapters} />
-      </Suspense>
     </main>
   );
 }
 
-async function Progressed({ lab, chapters }: { lab: Lab; chapters: ChapterSummary[] }) {
+type LabProps = { lab: Lab; chapters: ChapterSummary[] };
+
+async function getMyQueue({ lab, chapters }: LabProps) {
   const user = await getCurrentUser();
-  const progress = user ? await getLabProgress(user.id, lab.slug) : null;
-  return <Chapters lab={lab} chapters={chapters} progress={progress} waiting={user !== null && !user.hasAccess} />;
+  const queue: LabQueue = { lab, chapters, progress: user ? await getLabProgress(user.id, lab.slug) : null };
+  return { user, queue };
 }
 
-function Chapters({
-  lab,
-  chapters,
-  progress,
-  waiting = false,
-}: {
-  lab: Lab;
-  chapters: ChapterSummary[];
-  progress: LabProgress | null;
-  /** Signed in, but the account isn't approved yet: the bug reports can be read, not solved. */
-  waiting?: boolean;
-}) {
-  const href = (c: ChapterSummary) => `/learn/${lab.slug}/${c.slug}`;
-  const next = chapters.find((c) => c.slug === progress?.next) ?? (progress ? null : chapters[0]);
-  const completed = progress?.completed ?? 0;
+const solvedCount = ({ progress }: LabQueue) => [...(progress?.chapters.values() ?? [])].filter((c) => c.solved).length;
 
+async function Count(props: LabProps) {
+  const { queue } = await getMyQueue(props);
+  const total = props.chapters.length;
+  return <span>{hasStarted(queue) ? `${solvedCount(queue)} of ${total} solved` : `${total} tickets`}</span>;
+}
+
+async function MyQueue(props: LabProps) {
+  const { user, queue } = await getMyQueue(props);
   return (
     <>
-      <div className="mt-8 rounded-2xl border border-white/10 bg-white/2 p-5">
-        {waiting ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <HourglassIcon className="size-5 shrink-0 text-brand-soft" />
-            <p className="text-sm text-white/70">
-              Your account is waiting for approval. You can read each chapter&rsquo;s bug report now; the editor opens once
-              you&rsquo;re in, and we&rsquo;ll email you.
-            </p>
-          </div>
-        ) : progress?.complete ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <TrophyIcon className="size-6 text-amber-300" />
-            <div>
-              <p className="font-semibold text-white">Lab complete</p>
-              <p className="text-sm text-white/60">
-                You finished all {chapters.length} chapters
-                {` · ${[...progress.chapters.values()].filter((c) => c.solved).length} solved with every task passing`}.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="min-w-48 flex-1">
-              <p className="text-sm text-white">
-                {progress ? (
-                  <>
-                    <span className="font-semibold">{completed}</span> of {chapters.length} chapters complete
-                  </>
-                ) : (
-                  "Start with chapter 1. Each chapter unlocks the next."
-                )}
-              </p>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-                <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(completed / chapters.length) * 100}%` }} />
-              </div>
-            </div>
-            {next ? (
-              <Link
-                href={href(next)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand/90"
-              >
-                {completed === 0 ? "Start chapter 1" : `Continue: chapter ${next.order}`} <ArrowRightIcon className="size-4" />
-              </Link>
-            ) : null}
-          </div>
-        )}
-      </div>
+      {user && !user.hasAccess ? (
+        <Notice icon={<HourglassIcon className="size-5 text-app-violet-soft" />} title="Your account is waiting for approval">
+          You can read each bug report now. The editor opens once you&rsquo;re in, and we&rsquo;ll email you.
+        </Notice>
+      ) : queue.progress?.complete ? (
+        <Notice icon={<TrophyIcon className="size-5 text-app-yellow" />} title="Lab complete">
+          You finished all {queue.chapters.length} tickets, {solvedCount(queue)} with every task passing. You can still open any of them
+          and read why it broke.
+        </Notice>
+      ) : null}
+      <Queue queue={queue} />
+    </>
+  );
+}
 
-      <ol className="relative mt-8 space-y-3" aria-label="Chapters">
-        {/* The path between chapter numbers. */}
-        <span aria-hidden className="absolute top-6 bottom-6 left-5 w-px bg-white/10" />
-        {chapters.map((c) => {
-          const p = progress?.chapters.get(c.slug);
-          const locked = progress ? p?.status === "locked" : c.order !== 1;
-          const complete = p?.status === "complete";
+function Notice({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-9 flex gap-4 rounded-2xl border border-app-line-strong bg-app-card px-[26px] py-5 max-[900px]:px-5">
+      <span aria-hidden className="mt-0.5 shrink-0">
+        {icon}
+      </span>
+      <div>
+        <p className="font-bold">{title}</p>
+        <p className="mt-1 text-[14.5px] leading-normal text-app-soft">{children}</p>
+      </div>
+    </div>
+  );
+}
+
+// One link per card, stretched over all of it.
+const stretched = "after:absolute after:inset-0 after:rounded-2xl";
+
+/** Every ticket as a card; the one to work on stands out. `loading` leaves out where the learner is. */
+function Queue({ queue, loading = false }: { queue: LabQueue; loading?: boolean }) {
+  const next = loading ? null : nextTicket(queue);
+  return (
+    <>
+      <h2 className="mb-[18px] text-xl font-bold">The queue</h2>
+      <ol className="grid gap-2.5">
+        {queue.chapters.map((c) => {
+          const p = queue.progress?.chapters.get(c.slug);
+          const isNext = c.slug === next?.slug;
+          const locked = !loading && !isNext && (p ? p.status === "locked" : true);
+          const href = `/learn/${c.labSlug}/${c.slug}`;
           return (
-            <li key={c.slug} className="relative flex gap-4">
-              <span
-                className={`relative z-10 grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold ring-1 ${
-                  complete
-                    ? "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40"
-                    : locked
-                      ? "bg-zinc-900 text-white/30 ring-white/10"
-                      : "bg-brand/20 text-brand-soft ring-brand/50"
-                }`}
-              >
-                {complete ? <CheckIcon className="size-4" /> : locked ? <LockIcon className="size-3.5" /> : c.order}
-              </span>
-              <Link
-                href={href(c)}
-                className={`block min-w-0 flex-1 rounded-xl border p-4 transition-colors ${
-                  locked ? "border-white/5 opacity-60 hover:opacity-80" : "border-white/10 hover:border-white/20 hover:bg-white/3"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-xs text-white/50">
-                    Chapter {c.order} · <span className="font-mono">{c.ticket}</span>
-                  </span>
-                  {progress ? <ChapterStatus progress={p} /> : null}
-                </div>
-                <p className="mt-1 font-semibold text-white">{c.title}</p>
-                <p className="mt-1 text-sm text-white/60">{c.summary}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {c.topics.map((t) => (
-                    <span key={t} className="rounded-full bg-white/5 px-2 py-0.5 text-xs text-white/60">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </Link>
+            <li
+              key={c.slug}
+              className={`relative flex flex-wrap items-center gap-x-7 gap-y-3 rounded-2xl border px-[26px] py-[22px] max-[900px]:px-5 ${isNext ? "border-[#6b52b8] bg-[#1d1b29]" : "border-app-card bg-app-card hover:border-app-line-strong"}`}
+            >
+              <p id={`ticket-${c.slug}`} className={`w-24 font-mono text-[13px] ${isNext ? "text-app-yellow" : "text-app-muted"}`}>{c.ticket}</p>
+              <div className="min-w-0 flex-[999_1_380px] max-[900px]:basis-full">
+                <h3 className={`text-lg leading-snug font-bold tracking-[-0.015em] ${locked ? "text-app-soft" : "text-white"}`}>
+                  {isNext ? (
+                    c.title
+                  ) : (
+                    <Link
+                      href={href}
+                      className={`${stretched} outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-app-violet-soft`}
+                    >
+                      {c.title}
+                    </Link>
+                  )}
+                </h3>
+                <p className="mt-[5px] max-w-[72ch] text-[14.5px] leading-normal text-app-muted">{c.summary}</p>
+                <p className="mt-[9px] text-[13px] text-app-muted">{c.topics.join(", ")}</p>
+              </div>
+              {isNext ? (
+                <Link href={href} aria-describedby={`ticket-${c.slug}`} className={`${mainButton} ${stretched} ${focusRing}`}>
+                  {p?.used || p?.running ? "Continue" : "Start"} <ArrowRightIcon className="size-4" />
+                </Link>
+              ) : loading ? null : (
+                <Status progress={p} locked={locked} />
+              )}
             </li>
           );
         })}
       </ol>
     </>
+  );
+}
+
+function Status({ progress, locked }: { progress: ChapterProgress | undefined; locked: boolean }) {
+  if (locked) {
+    return (
+      <p className="flex items-center gap-2 text-[13.5px] text-app-muted">
+        <LockIcon aria-hidden className="size-3.5" /> Finish the one before
+      </p>
+    );
+  }
+  if (progress?.running) return <p className="text-[13.5px] text-app-soft">Grading…</p>;
+  if (!progress?.best) return <p className="text-[13.5px] text-app-soft">Open</p>;
+  const { best, solved } = progress;
+  return (
+    <p className="flex items-center gap-2.5 text-[13.5px] text-app-soft">
+      <TaskMeter tasks={scoreBars(best)} />
+      {solved ? "Solved" : `${best.passed} of ${best.total} tasks`}
+    </p>
   );
 }

@@ -9,29 +9,23 @@ import { autoApprove } from "./approval";
 import { db, schema } from "./db";
 import { sendEmail } from "./email";
 import VerifyEmail, { verifyEmailSubject } from "@/emails/verify-email";
+import ResetPassword, { resetPasswordSubject } from "@/emails/reset-password";
 import AccountExists, { accountExistsSubject } from "@/emails/account-exists";
 import { env } from "./env";
+import { createThrottle } from "./throttle";
 
 /**
- * Sign-ups for an email that already has an account send it an email (see below). Allow one
- * per address per window, so repeated sign-up calls can't flood someone's inbox. In memory:
- * the app runs as a single process on Railway.
+ * Sign-ups for an email that already has an account send it an email (see below), and so do
+ * password resets. Limited per address, so repeated calls can't flood someone's inbox.
  */
-const EXISTING_ACCOUNT_EMAIL_WINDOW_MS = 15 * 60 * 1000;
-const existingAccountEmailSentAt = new Map<string, number>();
-
-function mayEmailExistingAccount(email: string): boolean {
-  const now = Date.now();
-  for (const [key, at] of existingAccountEmailSentAt) {
-    if (now - at >= EXISTING_ACCOUNT_EMAIL_WINDOW_MS) existingAccountEmailSentAt.delete(key);
-  }
-  if (existingAccountEmailSentAt.has(email)) return false;
-  existingAccountEmailSentAt.set(email, now);
-  return true;
-}
+const mayEmailExistingAccount = createThrottle({ max: 1, windowMs: 15 * 60 * 1000 });
+const mayEmailResetLink = createThrottle({ max: 3, windowMs: 15 * 60 * 1000 });
 
 /** Verification links stop working after this long (Better Auth takes seconds). */
 export const VERIFICATION_LINK_HOURS = 2;
+
+/** So do password reset links. Each works once. */
+export const RESET_LINK_HOURS = 1;
 
 export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
@@ -61,6 +55,27 @@ export const auth = betterAuth({
         react: createElement(AccountExists, { name: user.name, signInUrl: `${env.BETTER_AUTH_URL}/sign-in` }),
       });
     },
+    resetPasswordTokenExpiresIn: RESET_LINK_HOURS * 60 * 60,
+    // Whoever knew the old password is signed out everywhere.
+    revokeSessionsOnPasswordReset: true,
+    // Doesn't wait for the email: a slower answer would reveal that the address has an account.
+    // The link goes straight to our page, with the secret in `token`, which Sentry never gets
+    // (lib/sentry-options.ts) and Google Analytics doesn't load for (google-analytics.tsx).
+    sendResetPassword: async ({ user, token }) => {
+      if (!mayEmailResetLink(user.email.toLowerCase())) return;
+      void sendEmail({
+        to: user.email,
+        subject: resetPasswordSubject,
+        react: createElement(ResetPassword, {
+          name: user.name,
+          url: `${env.BETTER_AUTH_URL}/reset-password?token=${encodeURIComponent(token)}`,
+          validHours: RESET_LINK_HOURS,
+        }),
+      }).catch((err) => {
+        console.error("[auth] password reset email failed", err);
+        Sentry.captureException(err, { tags: { area: "password-reset" } });
+      });
+    },
   },
   emailVerification: {
     sendOnSignUp: true,
@@ -80,10 +95,13 @@ export const auth = betterAuth({
       }
     },
     sendVerificationEmail: async ({ user, url }) => {
+      // Links sent when an unverified person signs in would open the home page. Always end at sign in.
+      const link = new URL(url);
+      link.searchParams.set("callbackURL", "/sign-in?from=verify");
       await sendEmail({
         to: user.email,
         subject: verifyEmailSubject,
-        react: createElement(VerifyEmail, { name: user.name, url, validHours: VERIFICATION_LINK_HOURS }),
+        react: createElement(VerifyEmail, { name: user.name, url: link.href, validHours: VERIFICATION_LINK_HOURS }),
       });
     },
   },

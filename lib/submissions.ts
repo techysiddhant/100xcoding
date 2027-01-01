@@ -69,6 +69,37 @@ export async function getAttempts(userId: string, labSlug: string, chapterSlug: 
   });
 }
 
+export type RecentSubmit = { id: string; labSlug: string; chapterSlug: string; /** 1 = their first for that chapter. */ number: number; tasks: boolean[]; submittedAt: string };
+
+/** The learner's latest graded submits across every lab, newest first. */
+export async function getRecentSubmits(userId: string, limit: number): Promise<RecentSubmit[]> {
+  await io(); // a database read at request time (see getAttempts)
+  try {
+    const rows = await db
+      .select({
+        id: submissions.id,
+        labSlug: submissions.labSlug,
+        chapterSlug: submissions.chapterSlug,
+        number: sql<number>`row_number() over (partition by ${submissions.labSlug}, ${submissions.chapterSlug} order by ${submissions.createdAt})`.mapWith(Number),
+        taskResults: submissions.taskResults,
+        createdAt: submissions.createdAt,
+        finishedAt: submissions.finishedAt,
+      })
+      .from(submissions)
+      .where(and(eq(submissions.userId, userId), eq(submissions.status, "done")))
+      .orderBy(desc(submissions.createdAt))
+      .limit(limit);
+    return rows.map(({ taskResults, createdAt, finishedAt, ...row }) => ({
+      ...row,
+      tasks: (taskResults ?? []).map((t) => t.passed),
+      submittedAt: (finishedAt ?? createdAt).toISOString(),
+    }));
+  } catch (e) {
+    if (isMissingTable(e)) return [];
+    throw e;
+  }
+}
+
 /**
  * Claim a submit. In one transaction, locked per (user, chapter) so double clicks and
  * parallel tabs can't both get through: retire stuck `running` rows, refuse if one is
